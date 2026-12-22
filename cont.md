@@ -1,21 +1,19 @@
 # Continuidade — Livro-Caixa
 
 ## Onde estamos
-- **PR atual:** PR 1 — Esqueleto inicial + Login Google + CI (commit inicial pronto localmente; aguardando push e conexão com GitHub/Supabase/Google/Vercel).
-- **Concluído:**
-  - Git e Node.js LTS instalados via `winget`.
-  - Repositório Git inicializado (`main`) e projeto Next.js 16 + TypeScript + `@supabase/ssr` + Vitest configurado.
-  - Fluxo de login Google implementado (`/login`, `/auth/callback`, `src/proxy.ts` e `/` com `"Olá, <nome>"` + `"Sair"`).
-  - Módulo inicial `src/domain` (`user.ts` e `money.ts` em centavos `bigint`) com 100% de cobertura de linhas/funções.
-  - CI completo (`.github/workflows/ci.yml`: `lint`, `typecheck`, `test:coverage`, `npm audit`, `build`, Gitleaks, CodeQL) + `.github/dependabot.yml`.
+- **PR 1 concluído:** Esqueleto inicial + Login Google + CI no ar e validado em produção.
+- **Ambiente conectado (100% Free Tier):**
+  - **GitHub:** `https://github.com/vini-segantini/finance-app` (público; CI verde com `lint`, `typecheck`, `test:coverage`, `npm audit`, `build`, Gitleaks e CodeQL).
+  - **Vercel:** `https://finance-app-nine-sage.vercel.app` (Next.js 16 + env vars do Supabase configuradas).
+  - **Supabase + Google OAuth:** login/logout Google validado em produção (`Olá, Vinicius Segantini` + botão `Sair`); *Client Secret* do Google rotacionado por segurança.
 
-## Próximo passo imediato
-1. Usuário criar o repositório no **GitHub** e fazer o primeiro `git push` da branch `main` (para rodar o CI no GitHub Actions).
-2. Usuário conectar **Supabase** + **Google Cloud (OAuth)** + **Vercel**, preencher `.env.local` e testar o fluxo real de login Google + deploy na Vercel.
-3. Após validar o PR 1 no ar, iniciar o **PR 2** (instalar **Docker + WSL2** + Supabase CLI para Postgres/Auth locais, schema SQL e testes reais de RLS).
+## Próximo passo imediato (início do PR 2)
+1. Ler `docs/backlog.md` para alinhar o desenho e a spec do **PR 2** (schema SQL + RLS + testes reais de isolamento).
+2. Instalar **Docker + WSL2** + **Supabase CLI** localmente (conforme `CLAUDE.md`) para rodar Postgres + Auth locais e executar testes reais de RLS.
+3. Apresentar o plano do PR 2 e aguardar `"ok"` do usuário antes de codar.
 
 ## Referências
 - Regras permanentes: `CLAUDE.md`
-- Spec atual: `docs/specs/01-esqueleto-e-login-google.md`
+- Spec concluída: `docs/specs/01-esqueleto-e-login-google.md`
 - Próximos PRs / pendências futuras: `docs/backlog.md` (ler apenas sob demanda)
 - **Regra deste arquivo:** manter sempre enxuto (até ~35 linhas), sobrescrevendo o estado a cada PR.
