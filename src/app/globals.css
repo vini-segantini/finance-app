@@ -563,3 +563,365 @@ button {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+.btn-modal-save {
+  flex: 1;
+  padding: 11px 12px;
+  border-radius: var(--radius);
+  border: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.btn-modal-save:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Tipografia numérica */
+.mono {
+  font-family: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cabeçalho mensal e saldo */
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.month-nav-btn {
+  background: var(--paper);
+  border: 1px solid var(--ink-faint);
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.month-nav-btn:hover {
+  background: var(--paper-alt);
+}
+
+.month-label {
+  font-size: 18px;
+  line-height: 1.2;
+  text-transform: capitalize;
+  min-width: 145px;
+  text-align: center;
+}
+
+.month-today-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--ink-faint);
+  border-radius: 999px;
+  background: var(--paper-alt);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.balance-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.balance-num {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.balance-sub {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.mini-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.mini-stats b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* Formulário de lançamento / edição */
+.field {
+  margin-bottom: 14px;
+}
+
+.field label {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  margin-bottom: 5px;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid var(--ink-faint);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.field input:focus,
+.field select:focus,
+.filter-bar select:focus {
+  outline: none;
+  border-color: var(--rule);
+}
+
+.field input:disabled,
+.field select:disabled {
+  background: var(--paper-alt);
+  color: var(--ink-soft);
+  cursor: not-allowed;
+}
+
+.row2 {
+  display: flex;
+  gap: 12px;
+}
+
+.row2 > .field {
+  flex: 1;
+}
+
+.field-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--gold);
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  margin-top: 4px;
+}
+
+.submit-btn:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.submit-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Linhas de transação (Lançar e Extrato) */
+.day-group-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  padding: 14px 0 6px;
+}
+
+.txn-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--paper-line);
+}
+
+.txn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.txn-dot.receita {
+  background: var(--income);
+}
+
+.txn-dot.despesa {
+  background: var(--expense);
+}
+
+.txn-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.txn-desc {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.txn-meta {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  margin-top: 3px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 20px;
+  font-size: 10.5px;
+  background: var(--paper-alt);
+  color: var(--ink-soft);
+}
+
+.badge.gold {
+  background: var(--gold-bg);
+  color: var(--gold);
+  font-weight: 500;
+}
+
+.badge.muted {
+  font-style: italic;
+}
+
+.txn-amount {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.txn-amount.receita {
+  color: var(--income);
+}
+
+.txn-amount.despesa {
+  color: var(--expense);
+}
+
+.txn-actions {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+
+.txn-btn {
+  background: none;
+  border: none;
+  color: var(--ink-faint);
+  font-size: 15px;
+  padding: 4px 5px;
+  line-height: 1;
+}
+
+.txn-btn:hover {
+  color: var(--ink);
+}
+
+.txn-btn.del:hover {
+  color: var(--expense);
+}
+
+/* Filtros do Extrato */
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.filter-bar select {
+  padding: 8px 10px;
+  border: 1px solid var(--ink-faint);
+  border-radius: var(--radius);
+  background: #fff;
+  font-size: 12.5px;
+  color: var(--ink);
+  flex: 1;
+  min-width: 110px;
+  font-family: inherit;
+}
+
+.filter-clear {
+  background: var(--paper-alt);
+  border: none;
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* Escopo de parcelas nos modais */
+.scope-fieldset {
+  border: 1px solid var(--paper-line);
+  border-radius: var(--radius);
+  background: var(--paper-alt);
+  padding: 10px 12px 12px;
+  margin: 14px 0 4px;
+}
+
+.scope-fieldset legend {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 0 4px;
+}
+
+.scope-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink);
+  margin-top: 8px;
+  cursor: pointer;
+}
+
+.scope-option input[type='radio'] {
+  margin-top: 2px;
+  accent-color: var(--ink);
+}
+
+/* Stats nos cartões */
+.card-item-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.card-item-stats b {
+  color: var(--ink);
+  font-weight: 500;
+}

@@ -8,14 +8,25 @@ import {
   isDuplicateCardName,
   normalizeCardName,
 } from '@/domain/cards';
+import { formatCentsToBrl } from '@/domain/money';
+import { type Transaction, computeCardTotals } from '@/domain/transactions';
 import { createCardAction, deleteCardAction } from '@/app/actions';
 
 interface CardsManagerProps {
   cards: Card[];
+  transactions: Transaction[];
+  selectedMonthKey: string;
+  currentMonthKey: string;
   onFeedback: (feedback: { type: 'success' | 'error'; text: string }) => void;
 }
 
-export function CardsManager({ cards, onFeedback }: CardsManagerProps) {
+export function CardsManager({
+  cards,
+  transactions,
+  selectedMonthKey,
+  currentMonthKey,
+  onFeedback,
+}: CardsManagerProps) {
   const [newCardName, setNewCardName] = useState('');
   const [cardToDelete, setCardToDelete] = useState<Card | null>(null);
   const [confirmationInput, setConfirmationInput] = useState('');
@@ -109,25 +120,43 @@ export function CardsManager({ cards, onFeedback }: CardsManagerProps) {
 
       {cards.length > 0 ? (
         <ul className="cards-list">
-          {cards.map((card) => (
-            <li key={card.id} className="card-item">
-              <div className="card-item-head">
-                <span className="card-item-name">{card.name}</span>
-                <button
-                  type="button"
-                  className="card-remove-btn"
-                  onClick={() => openDeleteModal(card)}
-                  disabled={isPending}
-                >
-                  remover
-                </button>
-              </div>
-              <p className="card-item-note">
-                Os totais mensais e parcelas em aberto serão exibidos com os
-                lançamentos no PR 3.
-              </p>
-            </li>
-          ))}
+          {cards.map((card) => {
+            const totals = computeCardTotals(
+              transactions,
+              card.id,
+              selectedMonthKey,
+              currentMonthKey,
+            );
+            return (
+              <li key={card.id} className="card-item">
+                <div className="card-item-head">
+                  <span className="card-item-name">{card.name}</span>
+                  <button
+                    type="button"
+                    className="card-remove-btn"
+                    onClick={() => openDeleteModal(card)}
+                    disabled={isPending}
+                  >
+                    remover
+                  </button>
+                </div>
+                <div className="card-item-stats">
+                  <span>
+                    Este mês{' '}
+                    <b className="mono">
+                      {formatCentsToBrl(totals.selectedMonthCents)}
+                    </b>
+                  </span>
+                  <span>
+                    Parcelas em aberto{' '}
+                    <b className="mono">
+                      {formatCentsToBrl(totals.pendingInstallmentsCents)}
+                    </b>
+                  </span>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <div className="empty-state">

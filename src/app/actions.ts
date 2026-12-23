@@ -1,5 +1,6 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
@@ -13,6 +14,12 @@ import {
   renameCategoryInputSchema,
 } from '@/domain/categories';
 import {
+  buildTransactionBatch,
+  createTransactionInputSchema,
+  deleteTransactionInputSchema,
+  updateTransactionInputSchema,
+} from '@/domain/transactions';
+import {
   createCard,
   deleteCard,
   getCardById,
@@ -22,6 +29,11 @@ import {
   deleteCategory,
   renameCategory,
 } from '@/infra/repositories/categories';
+import {
+  createTransactions,
+  deleteTransaction,
+  updateTransaction,
+} from '@/infra/repositories/transactions';
 import { hasSupabasePublicEnv } from '@/infra/supabase/env';
 import { createSupabaseServerClient } from '@/infra/supabase/server';
 
@@ -223,6 +235,138 @@ export async function deleteCategoryAction(rawInput: {
     return {
       ok: false,
       error: toErrorMessage(error, 'Não foi possível remover a categoria.'),
+    };
+  }
+}
+
+export async function createTransactionAction(rawInput: {
+  type: string;
+  description: string;
+  amount: string;
+  date: string;
+  categoryId: string;
+  method?: string | null;
+  cardId?: string | null;
+  installments?: number;
+}): Promise<ActionResult> {
+  const auth = await requireAuthenticatedClient();
+  if (!auth) {
+    return { ok: false, error: 'Sessão expirada. Faça login novamente.' };
+  }
+
+  const parsed = createTransactionInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error:
+        parsed.error.issues[0]?.message ?? 'Dados do lançamento inválidos.',
+    };
+  }
+
+  try {
+    const installmentGroupId =
+      parsed.data.installments > 1 ? randomUUID() : null;
+    const batch = buildTransactionBatch(parsed.data, installmentGroupId);
+    await createTransactions(auth.supabase, auth.user.id, batch);
+    revalidatePath('/');
+
+    if (batch.length > 1) {
+      return {
+        ok: true,
+        message: `Compra parcelada em ${batch.length}x lançada.`,
+      };
+    }
+
+    return {
+      ok: true,
+      message:
+        parsed.data.type === 'receita'
+          ? 'Receita lançada.'
+          : 'Despesa lançada.',
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error: toErrorMessage(error, 'Não foi possível salvar o lançamento.'),
+    };
+  }
+}
+
+export async function updateTransactionAction(rawInput: {
+  transactionId: string;
+  type: string;
+  description: string;
+  amount: string;
+  date: string;
+  categoryId: string;
+  method?: string | null;
+  cardId?: string | null;
+  scope?: string;
+}): Promise<ActionResult> {
+  const auth = await requireAuthenticatedClient();
+  if (!auth) {
+    return { ok: false, error: 'Sessão expirada. Faça login novamente.' };
+  }
+
+  const parsed = updateTransactionInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error:
+        parsed.error.issues[0]?.message ??
+        'Dados da edição do lançamento inválidos.',
+    };
+  }
+
+  try {
+    const { updatedCount } = await updateTransaction(auth.supabase, parsed.data);
+    revalidatePath('/');
+    return {
+      ok: true,
+      message:
+        updatedCount > 1
+          ? `${updatedCount} parcelas atualizadas.`
+          : 'Lançamento atualizado.',
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error: toErrorMessage(error, 'Não foi possível atualizar o lançamento.'),
+    };
+  }
+}
+
+export async function deleteTransactionAction(rawInput: {
+  transactionId: string;
+  scope?: string;
+}): Promise<ActionResult> {
+  const auth = await requireAuthenticatedClient();
+  if (!auth) {
+    return { ok: false, error: 'Sessão expirada. Faça login novamente.' };
+  }
+
+  const parsed = deleteTransactionInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? 'Dados de exclusão inválidos.',
+    };
+  }
+
+  try {
+    const { deletedCount } = await deleteTransaction(auth.supabase, parsed.data);
+    revalidatePath('/');
+    return {
+      ok: true,
+      message:
+        deletedCount > 1
+          ? `${deletedCount} parcelas removidas.`
+          : 'Lançamento removido.',
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error: toErrorMessage(error, 'Não foi possível remover o lançamento.'),
     };
   }
 }
