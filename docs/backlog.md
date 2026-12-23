@@ -6,10 +6,12 @@
 - **PR 1 — Esqueleto e Login Google:** concluído.
 - **PR 2 — Banco, RLS, Cartões e Categorias:** concluído.
 - **PR 3 — Domínio Financeiro, Lançar e Extrato:** concluído.
-- **PR 4 — Resumo, Migração JSON e E2E (Playwright):** concluído (pronto para merge na `main`).
+- **PR 4 — Resumo, Migração JSON e E2E (Playwright):** concluído e validado em produção.
+
+## Entregas pós-MVP
+- **PR 5 — Backup automático e restauração no Google Drive (`finance_app/finance.json`, escopo `drive.file`):** implementado em `feat/pr5-backup-google-drive` (pronto para validação RLS/E2E e merge na `main`).
 
 ## Ideias futuras (pós-MVP)
-- **PR 5 (candidato) — Backup automático no Google Drive (Free Tier):** integração gratuita usando o escopo restrito `drive.file` (acesso apenas aos arquivos criados pelo próprio app) para salvar/atualizar o `financas.json` automaticamente no Google Drive do usuário, sem sair do plano gratuito. Alinhar o desenho (OAuth/refresh token, gatilho de sync manual vs automático e tratamento de erros) antes de implementar.
 - Exportação em CSV além do JSON.
 - Lançamentos recorrentes (ex.: salário, aluguel, assinaturas mensais).
 - Dia de fechamento/vencimento da fatura por cartão para projetar a parcela no mês correto da fatura.

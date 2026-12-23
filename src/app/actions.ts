@@ -8,6 +8,11 @@ import {
   parseBackupJson,
 } from '@/domain/backup';
 import {
+  DRIVE_BACKUP_PATH,
+  restoreFromDriveInputSchema,
+  toggleDriveAutoSyncInputSchema,
+} from '@/domain/drive-backup';
+import {
   createCardInputSchema,
   deleteCardInputSchema,
   doesDeleteConfirmationMatch,
@@ -23,6 +28,12 @@ import {
   deleteTransactionInputSchema,
   updateTransactionInputSchema,
 } from '@/domain/transactions';
+import {
+  disconnectUserDriveBackup,
+  restoreUserBackupFromDrive,
+  scheduleAutoDriveSync,
+  syncUserBackupToDrive,
+} from '@/infra/drive/sync-service';
 import { importBackupData } from '@/infra/repositories/backup';
 import {
   createCard,
@@ -34,6 +45,7 @@ import {
   deleteCategory,
   renameCategory,
 } from '@/infra/repositories/categories';
+import { setDriveAutoSync } from '@/infra/repositories/drive-backup';
 import {
   createTransactions,
   deleteTransaction,
@@ -94,6 +106,7 @@ export async function createCardAction(rawInput: {
   try {
     await createCard(auth.supabase, auth.user.id, parsed.data.name);
     revalidatePath('/');
+    scheduleAutoDriveSync(auth.supabase, auth.user.id);
     return { ok: true, message: 'Cartão adicionado.' };
   } catch (error) {
     return {
@@ -137,6 +150,7 @@ export async function deleteCardAction(rawInput: {
 
     await deleteCard(auth.supabase, card.id);
     revalidatePath('/');
+    scheduleAutoDriveSync(auth.supabase, auth.user.id);
     return {
       ok: true,
       message: 'Cartão removido. O histórico de lançamentos foi preservado.',
@@ -174,6 +188,7 @@ export async function createCategoryAction(rawInput: {
       parsed.data.name,
     );
     revalidatePath('/');
+    scheduleAutoDriveSync(auth.supabase, auth.user.id);
     return { ok: true, message: 'Categoria adicionada.' };
   } catch (error) {
     return {
@@ -207,6 +222,7 @@ export async function renameCategoryAction(rawInput: {
       parsed.data.name,
     );
     revalidatePath('/');
+    scheduleAutoDriveSync(auth.supabase, auth.user.id);
     return { ok: true, message: 'Categoria renomeada.' };
   } catch (error) {
     return {
@@ -235,6 +251,7 @@ export async function deleteCategoryAction(rawInput: {
   try {
     await deleteCategory(auth.supabase, parsed.data.categoryId);
     revalidatePath('/');
+    scheduleAutoDriveSync(auth.supabase, auth.user.id);
     return { ok: true, message: 'Categoria removida.' };
   } catch (error) {
     return {
@@ -274,6 +291,7 @@ export async function createTransactionAction(rawInput: {
     const batch = buildTransactionBatch(parsed.data, installmentGroupId);
     await createTransactions(auth.supabase, auth.user.id, batch);
     revalidatePath('/');
+    scheduleAutoDriveSync(auth.supabase, auth.user.id);
 
     if (batch.length > 1) {
       return {
@@ -326,6 +344,7 @@ export async function updateTransactionAction(rawInput: {
   try {
     const { updatedCount } = await updateTransaction(auth.supabase, parsed.data);
     revalidatePath('/');
+    scheduleAutoDriveSync(auth.supabase, auth.user.id);
     return {
       ok: true,
       message:
@@ -361,6 +380,7 @@ export async function deleteTransactionAction(rawInput: {
   try {
     const { deletedCount } = await deleteTransaction(auth.supabase, parsed.data);
     revalidatePath('/');
+    scheduleAutoDriveSync(auth.supabase, auth.user.id);
     return {
       ok: true,
       message:
@@ -404,6 +424,7 @@ export async function importBackupJsonAction(rawInput: {
       parsedInput.data.mode,
     );
     revalidatePath('/');
+    scheduleAutoDriveSync(auth.supabase, auth.user.id);
 
     if (parsedInput.data.mode === 'replace') {
       return {
@@ -425,6 +446,141 @@ export async function importBackupJsonAction(rawInput: {
     return {
       ok: false,
       error: toErrorMessage(error, 'Não foi possível importar o arquivo JSON.'),
+    };
+  }
+}
+
+export async function syncDriveBackupNowAction(): Promise<ActionResult> {
+  const auth = await requireAuthenticatedClient();
+  if (!auth) {
+    return { ok: false, error: 'Sessão expirada. Faça login novamente.' };
+  }
+
+  const outcome = await syncUserBackupToDrive(auth.supabase, auth.user.id);
+  revalidatePath('/');
+
+  if (!outcome.ok) {
+    return {
+      ok: false,
+      error:
+        outcome.error ??
+        'Não foi possível sincronizar o backup no Google Drive.',
+    };
+  }
+
+  return {
+    ok: true,
+    message: `Backup sincronizado em ${DRIVE_BACKUP_PATH} no Google Drive.`,
+  };
+}
+
+export async function toggleDriveAutoSyncAction(rawInput: {
+  enabled: boolean;
+}): Promise<ActionResult> {
+  const auth = await requireAuthenticatedClient();
+  if (!auth) {
+    return { ok: false, error: 'Sessão expirada. Faça login novamente.' };
+  }
+
+  const parsed = toggleDriveAutoSyncInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, error: 'Preferência de backup automático inválida.' };
+  }
+
+  try {
+    await setDriveAutoSync(auth.supabase, auth.user.id, parsed.data.enabled);
+    revalidatePath('/');
+    return {
+      ok: true,
+      message: parsed.data.enabled
+        ? 'Backup automático no Google Drive ativado.'
+        : 'Backup automático no Google Drive pausado.',
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error: toErrorMessage(
+        error,
+        'Não foi possível atualizar a preferência de backup automático.',
+      ),
+    };
+  }
+}
+
+export async function restoreFromDriveAction(rawInput: {
+  mode?: string;
+  confirmationText?: string;
+}): Promise<ActionResult> {
+  const auth = await requireAuthenticatedClient();
+  if (!auth) {
+    return { ok: false, error: 'Sessão expirada. Faça login novamente.' };
+  }
+
+  const parsed = restoreFromDriveInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error:
+        parsed.error.issues[0]?.message ?? 'Dados de restauração inválidos.',
+    };
+  }
+
+  try {
+    const result = await restoreUserBackupFromDrive(
+      auth.supabase,
+      auth.user.id,
+      parsed.data.mode,
+    );
+    revalidatePath('/');
+
+    if (parsed.data.mode === 'replace') {
+      return {
+        ok: true,
+        message: `Dados restaurados do Google Drive (substituir tudo): ${result.importedTransactions} lançamento(s), ${result.createdCards} cartão(ões) e ${result.createdCategories} categoria(s).`,
+      };
+    }
+
+    const skippedText =
+      result.skippedDuplicates > 0
+        ? ` (${result.skippedDuplicates} duplicado(s) ignorado(s))`
+        : '';
+
+    return {
+      ok: true,
+      message: `Restauração do Google Drive concluída: ${result.importedTransactions} lançamento(s) adicionado(s)${skippedText}.`,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error: toErrorMessage(
+        error,
+        'Não foi possível restaurar o backup do Google Drive.',
+      ),
+    };
+  }
+}
+
+export async function disconnectDriveBackupAction(): Promise<ActionResult> {
+  const auth = await requireAuthenticatedClient();
+  if (!auth) {
+    return { ok: false, error: 'Sessão expirada. Faça login novamente.' };
+  }
+
+  try {
+    await disconnectUserDriveBackup(auth.supabase, auth.user.id);
+    revalidatePath('/');
+    return {
+      ok: true,
+      message:
+        'Google Drive desconectado. Seu arquivo de backup no Drive foi mantido.',
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error: toErrorMessage(
+        error,
+        'Não foi possível desconectar o Google Drive.',
+      ),
     };
   }
 }

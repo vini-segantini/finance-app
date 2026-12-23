@@ -7,6 +7,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 ## [Unreleased]
 
 ### Added
+- **PR 5 (Backup automático e restauração no Google Drive — Free Tier, escopo `drive.file`):**
+  - Migration SQL (`supabase/migrations/20261223000001_user_drive_backups.sql`) criando `public.user_drive_backups` (1 registro por usuário, RLS restritivo, `REVOKE ALL FROM anon` e `GRANT ... TO authenticated`) + testes reais de RLS em `tests/rls/rls.test.ts`.
+  - Domínio puro (`src/domain/drive-backup.ts`) e criptografia server-side `AES-256-GCM` (`src/infra/drive/token-cipher.ts`) + cliente REST da Google Drive API v3 (`src/infra/drive/google-drive-client.ts`), totalizando 74 testes unitários (~98,25% de cobertura em `src/domain/`).
+  - Rotas OAuth dedicadas (`/api/drive/connect` e `/api/drive/callback`) com escopo restrito `drive.file`, proteção CSRF via cookie `HttpOnly` + `timingSafeEqual` e proteção contra sobrescrita acidental caso `finance_app/finance.json` já exista no Drive.
+  - Sincronização automática não bloqueante via `after()` do Next.js após mutações, sincronização manual, toggle de backup automático, desconexão com revogação de token e **Restaurar do Google Drive** (modos **Mesclar** e **Substituir tudo**) na aba **Config** (`src/components/DriveBackupSection.tsx`).
+  - Documentação: `docs/specs/05-backup-google-drive.md` e `.env.example` atualizado.
 - **PR 4 (Resumo, Migração JSON e E2E Playwright — conclusão do MVP):**
   - Domínio puro de agregações financeiras (`src/domain/summary.ts`) e de exportação/importação JSON compatível com `app_financas.html` (`src/domain/backup.ts`, com deduplicação em multiconjunto, validação Zod e limites de segurança), totalizando 60 testes unitários (~98,1% de cobertura em `src/domain/`).
   - Toggle **Mês / Total** no cabeçalho e nova aba **Resumo** (`src/components/ResumoView.tsx`) com cards de Entradas/Saídas/Saldo/Taxa de poupança, gastos por categoria expansível, gastos por cartão (incluindo `"Cartão removido"`) e projeção de parcelas futuras para os próximos 6 meses.
