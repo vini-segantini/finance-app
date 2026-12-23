@@ -94,6 +94,9 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
     await expect(
       page.getByRole('button', { name: /entrar com google/i }),
     ).toBeVisible();
+
+    await page.goto('/api/drive/connect');
+    await expect(page).toHaveURL(/\/login$/);
   });
 
   test('fluxo completo: cartão, parcelamento, extrato, resumo e backup JSON', async ({
@@ -189,8 +192,12 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
       // Voltar para Mês
       await page.getByRole('button', { name: 'Mês', exact: true }).click();
 
-      // 5. Exportar e reimportar JSON (modo Mesclar idempotente) na aba Config
+      // 5. Conferir seção Google Drive e exportar/reimportar JSON (modo Mesclar idempotente) na aba Config
       await page.getByRole('button', { name: 'Config' }).click();
+      await expect(
+        page.getByRole('heading', { name: 'Backup automático (Google Drive)' }),
+      ).toBeVisible();
+      await expect(page.getByText('finance_app/finance.json')).toBeVisible();
       const [download] = await Promise.all([
         page.waitForEvent('download'),
         page.getByRole('button', { name: 'Exportar financas.json' }).click(),

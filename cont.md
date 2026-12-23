@@ -1,23 +1,21 @@
 # Continuidade — Livro-Caixa
 
 ## Onde estamos
-- **PR 1 concluído e validado em produção:** Esqueleto Next.js 16 + Login Google (`@supabase/ssr`) + CI verde.
-- **PR 2 concluído e validado em produção:** Migrations SQL (`cards`, `categories`, `transactions`), RLS + `GRANT`s, testes reais de RLS e abas **Cartões** e **Config**.
-- **PR 3 concluído e mergeado na `main`:** Domínio financeiro em centavos (`bigint`), parcelamento com resto na 1ª parcela, cabeçalho mensal, aba **Lançar**, aba **Extrato** (filtros, edição/exclusão com escopo de parcelas) e totais reais na aba **Cartões**.
-- **PR 4 pronto para merge local e push (`feat/pr4-resumo-json-e2e`) — MVP completo:**
-  - Domínio puro (`src/domain/summary.ts` e `src/domain/backup.ts`) — 60 testes unitários (~98,1% de cobertura em `src/domain/`).
-  - Toggle **Mês / Total** no cabeçalho + aba **Resumo** (cards 2×2, gastos por categoria expansível, gastos por cartão, projeção de parcelas futuras 6 meses).
-  - Exportação e Importação JSON compatível com `app_financas.html` na aba **Config** (modos **Mesclar sem duplicar** e **Substituir tudo** com confirmação `SUBSTITUIR`), validados no servidor com Zod.
-  - Testes E2E reais com **Playwright** (`tests/e2e/livro-caixa.spec.ts`) + job `e2e` no CI; `lint`, `typecheck`, `test:coverage`, `test:rls`, `build` e `test:e2e` verdes.
+- **MVP concluído e validado em produção (`main` em `16917b9`):** PRs 1 a 4 (Login Google, RLS, Lançar/Extrato/Cartões, Resumo, Migração JSON e E2E Playwright).
+- **PR 5 implementado na branch `feat/pr5-backup-google-drive` (pronto para merge local e push):**
+  - Migration `20261223000001_user_drive_backups.sql` (RLS + `REVOKE ALL FROM anon` + `GRANT ... TO authenticated`) + testes reais de RLS em `tests/rls/rls.test.ts`.
+  - Domínio puro (`src/domain/drive-backup.ts`), criptografia `AES-256-GCM` (`src/infra/drive/token-cipher.ts`) e cliente Google Drive API v3 (`src/infra/drive/google-drive-client.ts`) para `finance_app/finance.json` com escopo restrito `drive.file` (74 testes unitários, 98,25% de cobertura em `src/domain/`).
+  - Rotas OAuth (`/api/drive/connect`, `/api/drive/callback`), sync automático não bloqueante via `after()`, sync manual, desconexão com revogação e **Restaurar do Google Drive** (Mesclar / Substituir tudo) na aba **Config**.
+  - `lint`, `typecheck`, `test:coverage` e `build` verdes (Docker local parado no momento; `test:rls` e `test:e2e` validam no CI ou localmente após subir Docker).
 
 ## Próximo passo imediato
-1. Usuário faz `git checkout main`, `git merge --no-ff feat/pr4-resumo-json-e2e` e `git push origin main` para subir o MVP completo em produção (Vercel) e acompanhar o CI (incluindo `rls` e `e2e`).
-2. Validar o MVP em produção (login Google, importar um `financas.json` real se desejar, conferir aba **Resumo**).
-3. Consultar `docs/backlog.md` para alinhar o desenho do **PR 5 (pós-MVP)**: backup automático do `financas.json` no Google Drive com escopo restrito `drive.file` (100% Free Tier), além das demais ideias futuras.
+1. Aplicar a migration `20261223000001_user_drive_backups.sql` no Supabase Cloud (`supabase db push` ou SQL Editor).
+2. Configurar Google Cloud Console (habilitar **Google Drive API** + callback `/api/drive/callback`) e envs na Vercel (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `DRIVE_TOKEN_ENCRYPTION_KEY`).
+3. Fazer merge local (`git checkout main`, `git merge --no-ff feat/pr5-backup-google-drive`, `git push origin main`), acompanhar CI verde (`quality`, `rls`, `e2e`, `gitleaks`, `codeql`) e validar o backup/restauração em produção.
 
 ## Referências
 - Regras permanentes: `CLAUDE.md`
-- Specs concluídas: `docs/specs/01-esqueleto-e-login-google.md`, `docs/specs/02-banco-rls-cartoes-categorias.md`, `docs/specs/03-dominio-financeiro-lancar-extrato.md`, `docs/specs/04-resumo-migracao-json-e2e.md`
+- Specs: `docs/specs/01-esqueleto-e-login-google.md` até `docs/specs/05-backup-google-drive.md`
 - ADRs: `docs/adr/0001-stack-e-arquitetura.md`, `docs/adr/0002-modelo-relacional-e-rls.md`
 - Pós-MVP / ideias futuras: `docs/backlog.md` (ler apenas sob demanda)
 - **Regra deste arquivo:** manter sempre enxuto (até ~35 linhas), sobrescrevendo o estado a cada PR.

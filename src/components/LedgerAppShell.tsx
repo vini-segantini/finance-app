@@ -4,6 +4,10 @@ import { useMemo, useState } from 'react';
 import type { Card } from '@/domain/cards';
 import type { Category } from '@/domain/categories';
 import { formatMonthLabel, shiftMonthKey } from '@/domain/dates';
+import type {
+  DriveBackupStatus,
+  DriveCallbackNotice,
+} from '@/domain/drive-backup';
 import { formatCentsToBrl } from '@/domain/money';
 import {
   type SummaryScope,
@@ -18,6 +22,7 @@ import { signOutAction } from '@/app/actions';
 import { BackupManager } from './BackupManager';
 import { CardsManager } from './CardsManager';
 import { CategoriesManager } from './CategoriesManager';
+import { DriveBackupSection } from './DriveBackupSection';
 import { ExtratoView } from './ExtratoView';
 import { LaunchForm } from './LaunchForm';
 import { ResumoView } from './ResumoView';
@@ -32,9 +37,12 @@ interface LedgerAppShellProps {
   greeting: string;
   initialTodayIso: string;
   initialMonthKey: string;
+  initialTab?: ActiveTab;
+  initialFeedback?: DriveCallbackNotice | null;
   cards: Card[];
   categories: Category[];
   transactions: TransactionDTO[];
+  driveBackupStatus: DriveBackupStatus;
   dbError?: string | null;
 }
 
@@ -42,12 +50,15 @@ export function LedgerAppShell({
   greeting,
   initialTodayIso,
   initialMonthKey,
+  initialTab = 'lancar',
+  initialFeedback = null,
   cards,
   categories,
   transactions: transactionDTOs,
+  driveBackupStatus,
   dbError,
 }: LedgerAppShellProps) {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('lancar');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
   const [selectedMonthKey, setSelectedMonthKey] = useState(initialMonthKey);
   const [viewScope, setViewScope] = useState<SummaryScope>('month');
   const [editingTxn, setEditingTxn] = useState<Transaction | null>(null);
@@ -55,7 +66,7 @@ export function LedgerAppShell({
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
     text: string;
-  } | null>(null);
+  } | null>(initialFeedback);
 
   const transactions = useMemo(
     () => transactionDTOs.map(fromTransactionDTO),
@@ -308,6 +319,10 @@ export function LedgerAppShell({
           <>
             <CategoriesManager
               categories={categories}
+              onFeedback={handleFeedback}
+            />
+            <DriveBackupSection
+              status={driveBackupStatus}
               onFeedback={handleFeedback}
             />
             <BackupManager

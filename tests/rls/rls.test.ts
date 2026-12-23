@@ -121,6 +121,19 @@ describe('RLS e Integridade Referencial (PostgreSQL + Supabase Local)', () => {
       .from('categories')
       .insert({ user_id: userA.id, type: 'despesa', name: 'Cat Anônima' });
     expect(anonInsertCat).not.toBeNull();
+
+    const { data: anonDrive } = await anonClient
+      .from('user_drive_backups')
+      .select('*');
+    expect(anonDrive ?? []).toHaveLength(0);
+
+    const { error: anonInsertDrive } = await anonClient
+      .from('user_drive_backups')
+      .insert({
+        user_id: userA.id,
+        encrypted_refresh_token: 'v1:fake:fake:fake',
+      });
+    expect(anonInsertDrive).not.toBeNull();
   });
 
   it('isola cartões entre Usuário A e Usuário B (SELECT, INSERT, UPDATE, DELETE)', async () => {
@@ -379,5 +392,76 @@ describe('RLS e Integridade Referencial (PostgreSQL + Supabase Local)', () => {
       .select('id');
     expect(deleteErr).toBeNull();
     expect(deletedAll).toHaveLength(3);
+  });
+
+  it('isola configuração e tokens de backup no Google Drive entre Usuário A e Usuário B', async () => {
+    const { data: created, error: insertErr } = await userA.client
+      .from('user_drive_backups')
+      .insert({
+        user_id: userA.id,
+        encrypted_refresh_token: 'v1:ivA:tagA:cipherA',
+        drive_folder_id: 'folder-a',
+        drive_file_id: 'file-a',
+        auto_sync_enabled: true,
+      })
+      .select('user_id, drive_file_id, auto_sync_enabled')
+      .single();
+
+    expect(insertErr).toBeNull();
+    expect(created).toMatchObject({
+      user_id: userA.id,
+      drive_file_id: 'file-a',
+      auto_sync_enabled: true,
+    });
+
+    // Usuário B não vê o registro de A
+    const { data: bRows, error: bSelectErr } = await userB.client
+      .from('user_drive_backups')
+      .select('*');
+    expect(bSelectErr).toBeNull();
+    expect(bRows).toEqual([]);
+
+    // Usuário B não pode inserir registro em nome de A
+    const { error: bForgeErr } = await userB.client
+      .from('user_drive_backups')
+      .insert({
+        user_id: userA.id,
+        encrypted_refresh_token: 'v1:forged:forged:forged',
+      });
+    expect(bForgeErr).not.toBeNull();
+
+    // Usuário B não pode alterar nem excluir o registro de A
+    await userB.client
+      .from('user_drive_backups')
+      .update({ auto_sync_enabled: false, last_error: 'invadido' })
+      .eq('user_id', userA.id);
+    await userB.client
+      .from('user_drive_backups')
+      .delete()
+      .eq('user_id', userA.id);
+
+    const { data: stillIntact } = await userA.client
+      .from('user_drive_backups')
+      .select('encrypted_refresh_token, auto_sync_enabled, last_error')
+      .eq('user_id', userA.id)
+      .single();
+    expect(stillIntact).toMatchObject({
+      encrypted_refresh_token: 'v1:ivA:tagA:cipherA',
+      auto_sync_enabled: true,
+      last_error: null,
+    });
+
+    // Usuário A pode atualizar e remover o próprio registro
+    const { error: aUpdateErr } = await userA.client
+      .from('user_drive_backups')
+      .update({ auto_sync_enabled: false })
+      .eq('user_id', userA.id);
+    expect(aUpdateErr).toBeNull();
+
+    const { error: aDeleteErr } = await userA.client
+      .from('user_drive_backups')
+      .delete()
+      .eq('user_id', userA.id);
+    expect(aDeleteErr).toBeNull();
   });
 });
