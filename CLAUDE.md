@@ -57,7 +57,7 @@ Migrar o protótipo local (`app_financas.html`) para um aplicativo web online, g
 
 - **Dinheiro em centavos:** valores monetários são sempre representados em centavos (`bigint` no Postgres / inteiro seguro em TypeScript), nunca em `float` ou `number` decimal.
 - **Datas e fuso horário:** datas civis em `YYYY-MM-DD` e timestamps tratados no fuso `America/Sao_Paulo`.
-- **Isolamento de dados (RLS):** toda tabela de usuário possui `user_id` com **Row Level Security (RLS)** habilitado e restritivo (`auth.uid() = user_id`), obrigatoriamente coberto por testes automatizados.
+- **Isolamento de dados (RLS):** toda tabela de usuário possui `user_id` com **Row Level Security (RLS)** habilitado e restritivo (`(select auth.uid()) = user_id`) e privilégios explícitos na migration (`REVOKE ALL ... FROM anon` e `GRANT SELECT, INSERT, UPDATE, DELETE ... TO authenticated`), obrigatoriamente coberto por testes automatizados.
 - **Chaves de serviço:** a chave `service_role` do Supabase (se utilizada) é estritamente server-side e nunca pode ter prefixo `NEXT_PUBLIC_` nem ir para o cliente.
 - **Validação no servidor:** toda mutação vinda do cliente deve ser validada no servidor com `Zod`.
 
