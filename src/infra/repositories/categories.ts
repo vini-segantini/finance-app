@@ -27,31 +27,48 @@ function mapCategoryRow(row: CategoryRow): Category {
 }
 
 /**
- * Garante que um usuário recém-cadastrado receba as categorias padrão
- * de despesa e receita (operação idempotente).
+ * Garante que o usuário possua as categorias padrão de `despesa` e `receita`,
+ * verificando cada tipo separadamente (operação idempotente).
  */
 export async function ensureDefaultCategories(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<void> {
-  const { count, error: countError } = await supabase
-    .from('categories')
-    .select('id', { count: 'exact', head: true });
+  const [expenseCountRes, incomeCountRes] = await Promise.all([
+    supabase
+      .from('categories')
+      .select('id', { count: 'exact', head: true })
+      .eq('type', 'despesa'),
+    supabase
+      .from('categories')
+      .select('id', { count: 'exact', head: true })
+      .eq('type', 'receita'),
+  ]);
 
-  if (countError) {
+  if (expenseCountRes.error || incomeCountRes.error) {
     throw new Error('Não foi possível verificar as categorias iniciais.');
   }
 
-  if ((count ?? 0) > 0) {
+  const missingTypes = new Set<CategoryType>();
+  if ((expenseCountRes.count ?? 0) === 0) {
+    missingTypes.add('despesa');
+  }
+  if ((incomeCountRes.count ?? 0) === 0) {
+    missingTypes.add('receita');
+  }
+
+  if (missingTypes.size === 0) {
     return;
   }
 
-  const seedRows = getDefaultCategoriesSeed().map((item) => ({
-    user_id: userId,
-    type: item.type,
-    name: item.name,
-    sort_order: item.sortOrder,
-  }));
+  const seedRows = getDefaultCategoriesSeed()
+    .filter((item) => missingTypes.has(item.type))
+    .map((item) => ({
+      user_id: userId,
+      type: item.type,
+      name: item.name,
+      sort_order: item.sortOrder,
+    }));
 
   const { error: insertError } = await supabase
     .from('categories')

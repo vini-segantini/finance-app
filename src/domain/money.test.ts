@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   assertPositiveCents,
   formatCentsToBrl,
+  formatCentsToInputValue,
+  formatInstallmentPreview,
   parseBrlToCents,
+  splitIntoInstallments,
 } from './money';
 
 describe('money domain helpers (bigint cents)', () => {
@@ -53,6 +56,50 @@ describe('money domain helpers (bigint cents)', () => {
     it('throws when value is zero or negative', () => {
       expect(() => assertPositiveCents(0n)).toThrow();
       expect(() => assertPositiveCents(-100n)).toThrow();
+    });
+  });
+
+  describe('formatCentsToInputValue', () => {
+    it('formats cents for BRL input fields', () => {
+      expect(formatCentsToInputValue(0n)).toBe('0,00');
+      expect(formatCentsToInputValue(5n)).toBe('0,05');
+      expect(formatCentsToInputValue(123456n)).toBe('1234,56');
+      expect(formatCentsToInputValue(-5025n)).toBe('-50,25');
+    });
+  });
+
+  describe('splitIntoInstallments', () => {
+    it('divides exact values equally', () => {
+      expect(splitIntoInstallments(9000n, 3)).toEqual([3000n, 3000n, 3000n]);
+      expect(splitIntoInstallments(5000n, 1)).toEqual([5000n]);
+    });
+
+    it('adds remainder cents to the first installment preserving exact sum', () => {
+      const parts3 = splitIntoInstallments(10000n, 3);
+      expect(parts3).toEqual([3334n, 3333n, 3333n]);
+      expect(parts3.reduce((acc, v) => acc + v, 0n)).toBe(10000n);
+
+      const parts6 = splitIntoInstallments(10000n, 6);
+      expect(parts6).toEqual([1670n, 1666n, 1666n, 1666n, 1666n, 1666n]);
+      expect(parts6.reduce((acc, v) => acc + v, 0n)).toBe(10000n);
+    });
+
+    it('rejects invalid installment counts or amounts smaller than count', () => {
+      expect(() => splitIntoInstallments(1000n, 0)).toThrow();
+      expect(() => splitIntoInstallments(1000n, 49)).toThrow();
+      expect(() => splitIntoInstallments(1000n, 2.5)).toThrow();
+      expect(() => splitIntoInstallments(2n, 3)).toThrow();
+      expect(() => splitIntoInstallments(0n, 1)).toThrow();
+    });
+  });
+
+  describe('formatInstallmentPreview', () => {
+    it('formats single, exact and remainder installment previews', () => {
+      expect(formatInstallmentPreview(5000n, 1)).toBe('À vista: R$ 50,00');
+      expect(formatInstallmentPreview(9000n, 3)).toBe('3x de R$ 30,00');
+      expect(formatInstallmentPreview(10000n, 3)).toBe(
+        '1ª de R$ 33,34 + 2x de R$ 33,33',
+      );
     });
   });
 });

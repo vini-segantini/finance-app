@@ -286,4 +286,98 @@ describe('RLS e Integridade Referencial (PostgreSQL + Supabase Local)', () => {
       amount_cents: 15990,
     });
   });
+
+  it('isola edição e exclusão de grupos parcelados entre Usuário A e Usuário B', async () => {
+    const { data: cardA2, error: cardErr } = await userA.client
+      .from('cards')
+      .insert({ user_id: userA.id, name: 'Inter A' })
+      .select('id')
+      .single();
+    expect(cardErr).toBeNull();
+
+    const groupId = crypto.randomUUID();
+    const { data: inserted, error: batchErr } = await userA.client
+      .from('transactions')
+      .insert([
+        {
+          user_id: userA.id,
+          type: 'despesa',
+          description: 'Celular',
+          amount_cents: 3334,
+          date: '2026-12-22',
+          category_id: categoryAId,
+          method: 'cartao',
+          card_id: cardA2!.id,
+          installment_group_id: groupId,
+          installment_index: 1,
+          installment_total: 3,
+        },
+        {
+          user_id: userA.id,
+          type: 'despesa',
+          description: 'Celular',
+          amount_cents: 3333,
+          date: '2027-01-22',
+          category_id: categoryAId,
+          method: 'cartao',
+          card_id: cardA2!.id,
+          installment_group_id: groupId,
+          installment_index: 2,
+          installment_total: 3,
+        },
+        {
+          user_id: userA.id,
+          type: 'despesa',
+          description: 'Celular',
+          amount_cents: 3333,
+          date: '2027-02-22',
+          category_id: categoryAId,
+          method: 'cartao',
+          card_id: cardA2!.id,
+          installment_group_id: groupId,
+          installment_index: 3,
+          installment_total: 3,
+        },
+      ])
+      .select('id, installment_index');
+
+    expect(batchErr).toBeNull();
+    expect(inserted).toHaveLength(3);
+
+    // Usuário B não consegue alterar nem excluir o grupo parcelado de A
+    await userB.client
+      .from('transactions')
+      .update({ description: 'Invadido' })
+      .eq('installment_group_id', groupId);
+    await userB.client
+      .from('transactions')
+      .delete()
+      .eq('installment_group_id', groupId);
+
+    const { data: stillIntact } = await userA.client
+      .from('transactions')
+      .select('description, installment_index')
+      .eq('installment_group_id', groupId)
+      .order('installment_index', { ascending: true });
+    expect(stillIntact).toHaveLength(3);
+    expect(stillIntact?.every((r) => r.description === 'Celular')).toBe(true);
+
+    // Usuário A atualiza parcelas futuras (>= 2) e exclui todas as do grupo
+    const { data: updatedFuture, error: updateErr } = await userA.client
+      .from('transactions')
+      .update({ description: 'Smartphone' })
+      .eq('installment_group_id', groupId)
+      .gte('installment_index', 2)
+      .select('installment_index, description');
+    expect(updateErr).toBeNull();
+    expect(updatedFuture).toHaveLength(2);
+
+    const { data: deletedAll, error: deleteErr } = await userA.client
+      .from('transactions')
+      .delete()
+      .eq('installment_group_id', groupId)
+      .select('id');
+    expect(deleteErr).toBeNull();
+    expect(deletedAll).toHaveLength(3);
+  });
 });

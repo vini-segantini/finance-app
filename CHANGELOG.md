@@ -7,6 +7,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 ## [Unreleased]
 
 ### Added
+- **PR 3 (Domínio Financeiro, Lançar e Extrato):**
+  - Domínio puro de datas civis no fuso `America/Sao_Paulo` (`src/domain/dates.ts`), parcelamento exato em centavos `bigint` com resto na 1ª parcela (`src/domain/money.ts`) e regras/schemas Zod de transações, filtros e totais (`src/domain/transactions.ts`) com 98,99% de cobertura unitária (49 testes).
+  - Repositório de lançamentos (`src/infra/repositories/transactions.ts`), ajuste em `ensureDefaultCategories` para verificar `despesa` e `receita` separadamente, e Server Actions validadas com Zod (`createTransactionAction`, `updateTransactionAction`, `deleteTransactionAction`).
+  - Interface completa do cabeçalho mensal (navegação de mês, saldo, Entradas, Saídas e Poupança), aba **Lançar** (despesa/receita, parcelamento de 1 a 48x com prévia em centavos e últimos lançamentos), aba **Extrato** (filtros por tipo/categoria/forma, agrupamento por dia, badge de parcela, `"Cartão removido"`, modais de edição e exclusão com escolha de escopo de parcelas) e totais reais nos cards da aba **Cartões**.
+  - Novo teste real de RLS (`tests/rls/rls.test.ts`, 6 testes no total) cobrindo isolamento de edição e exclusão de grupos parcelados.
+  - Documentação: `docs/specs/03-dominio-financeiro-lancar-extrato.md`.
 - **PR 2 (Banco, RLS, Cartões e Categorias):**
   - Migration SQL inicial (`supabase/migrations/20261222000001_initial_schema.sql`) com tabelas `cards`, `categories` e `transactions` (`amount_cents bigint`), FKs compostas (`ON DELETE RESTRICT` em categorias e `ON DELETE SET NULL (card_id)` em cartões) e políticas RLS restritivas por usuário.
   - Ambiente local do Supabase (`supabase/config.jsonc`) e suíte de testes reais de RLS e integridade referencial (`tests/rls/rls.test.ts` + job `rls` no CI).

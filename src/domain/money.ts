@@ -86,3 +86,58 @@ export function assertPositiveCents(cents: Cents): Cents {
   }
   return cents;
 }
+
+/**
+ * Formata centavos (`bigint`) para preenchimento de campo de edição em BRL (ex.: 12345n -> "123,45").
+ */
+export function formatCentsToInputValue(cents: Cents): string {
+  const absCents = cents < 0n ? -cents : cents;
+  const integerPart = absCents / 100n;
+  const decimalPart = (absCents % 100n).toString().padStart(2, '0');
+  const sign = cents < 0n ? '-' : '';
+  return `${sign}${integerPart.toString()},${decimalPart}`;
+}
+
+/**
+ * Divide um valor total em centavos em `count` parcelas (1 a 48),
+ * somando eventuais centavos de resto na 1ª parcela (padrão de faturas no Brasil).
+ */
+export function splitIntoInstallments(totalCents: Cents, count: number): Cents[] {
+  assertPositiveCents(totalCents);
+  if (!Number.isInteger(count) || count < 1 || count > 48) {
+    throw new Error('O número de parcelas deve ser um inteiro entre 1 e 48.');
+  }
+
+  const countBig = BigInt(count);
+  if (totalCents < countBig) {
+    throw new Error('O valor total deve ser de pelo menos R$ 0,01 por parcela.');
+  }
+
+  const base = totalCents / countBig;
+  const remainder = totalCents % countBig;
+
+  const result: Cents[] = [];
+  for (let i = 0; i < count; i += 1) {
+    result.push(i === 0 ? base + remainder : base);
+  }
+  return result;
+}
+
+/**
+ * Gera texto legível de prévia das parcelas (ex.: "1ª de R$ 33,34 + 2x de R$ 33,33").
+ */
+export function formatInstallmentPreview(totalCents: Cents, count: number): string {
+  const parts = splitIntoInstallments(totalCents, count);
+  if (parts.length === 1) {
+    return `À vista: ${formatCentsToBrl(parts[0]!)}`;
+  }
+
+  const first = parts[0]!;
+  const rest = parts[1]!;
+  if (first === rest) {
+    return `${count}x de ${formatCentsToBrl(first)}`;
+  }
+
+  const remainingCount = count - 1;
+  return `1ª de ${formatCentsToBrl(first)} + ${remainingCount}x de ${formatCentsToBrl(rest)}`;
+}

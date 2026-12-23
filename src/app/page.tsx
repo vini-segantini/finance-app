@@ -2,12 +2,21 @@ import { redirect } from 'next/navigation';
 import { LedgerAppShell } from '@/components/LedgerAppShell';
 import type { Card } from '@/domain/cards';
 import type { Category } from '@/domain/categories';
+import {
+  currentMonthKeyInSaoPaulo,
+  todayIsoInSaoPaulo,
+} from '@/domain/dates';
+import {
+  type TransactionDTO,
+  toTransactionDTO,
+} from '@/domain/transactions';
 import { formatUserGreeting } from '@/domain/user';
 import { listCards } from '@/infra/repositories/cards';
 import {
   ensureDefaultCategories,
   listCategories,
 } from '@/infra/repositories/categories';
+import { listTransactions } from '@/infra/repositories/transactions';
 import { hasSupabasePublicEnv } from '@/infra/supabase/env';
 import { createSupabaseServerClient } from '@/infra/supabase/server';
 
@@ -37,16 +46,25 @@ export default async function HomePage() {
     email: user.email,
   });
 
+  const todayIso = todayIsoInSaoPaulo();
+  const currentMonthKey = currentMonthKeyInSaoPaulo();
+
   let cards: Card[] = [];
   let categories: Category[] = [];
+  let transactions: TransactionDTO[] = [];
   let dbError: string | null = null;
 
   try {
     await ensureDefaultCategories(supabase, user.id);
-    [cards, categories] = await Promise.all([
-      listCards(supabase),
-      listCategories(supabase),
-    ]);
+    const [loadedCards, loadedCategories, loadedTransactions] =
+      await Promise.all([
+        listCards(supabase),
+        listCategories(supabase),
+        listTransactions(supabase),
+      ]);
+    cards = loadedCards;
+    categories = loadedCategories;
+    transactions = loadedTransactions.map(toTransactionDTO);
   } catch (error) {
     dbError =
       error instanceof Error
@@ -57,8 +75,11 @@ export default async function HomePage() {
   return (
     <LedgerAppShell
       greeting={greeting}
+      initialTodayIso={todayIso}
+      initialMonthKey={currentMonthKey}
       cards={cards}
       categories={categories}
+      transactions={transactions}
       dbError={dbError}
     />
   );
