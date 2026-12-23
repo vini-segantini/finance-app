@@ -3,19 +3,21 @@
 ## Onde estamos
 - **PR 1 concluído e validado em produção:** Esqueleto Next.js 16 + Login Google (`@supabase/ssr`) + CI verde.
 - **PR 2 concluído e validado em produção:** Migrations SQL (`cards`, `categories`, `transactions`), RLS + `GRANT`s, testes reais de RLS e abas **Cartões** e **Config**.
-- **PR 3 pronto para push/merge (`feat/pr3-dominio-financeiro-lancar-extrato`):**
-  - Domínio puro (`dates.ts`, `money.ts` com parcelamento exato em `bigint` e resto na 1ª parcela, `transactions.ts`) — 49 testes unitários (98,99% de cobertura em `src/domain/`).
-  - Repositório `transactions.ts`, ajuste de `ensureDefaultCategories` (checando `despesa` e `receita` separadamente) e Server Actions validadas com Zod.
-  - Cabeçalho mensal (saldo, entradas, saídas, poupança), aba **Lançar**, aba **Extrato** (filtros, edição/exclusão com escopo de parcelas: apenas esta / esta e próximas / todas) e totais reais na aba **Cartões**.
-  - 6 testes reais de RLS (`npm run test:rls`) passando no Supabase local; `lint`, `typecheck`, `test:coverage` e `build` verdes.
+- **PR 3 concluído e mergeado na `main`:** Domínio financeiro em centavos (`bigint`), parcelamento com resto na 1ª parcela, cabeçalho mensal, aba **Lançar**, aba **Extrato** (filtros, edição/exclusão com escopo de parcelas) e totais reais na aba **Cartões**.
+- **PR 4 pronto para merge local e push (`feat/pr4-resumo-json-e2e`) — MVP completo:**
+  - Domínio puro (`src/domain/summary.ts` e `src/domain/backup.ts`) — 60 testes unitários (~98,1% de cobertura em `src/domain/`).
+  - Toggle **Mês / Total** no cabeçalho + aba **Resumo** (cards 2×2, gastos por categoria expansível, gastos por cartão, projeção de parcelas futuras 6 meses).
+  - Exportação e Importação JSON compatível com `app_financas.html` na aba **Config** (modos **Mesclar sem duplicar** e **Substituir tudo** com confirmação `SUBSTITUIR`), validados no servidor com Zod.
+  - Testes E2E reais com **Playwright** (`tests/e2e/livro-caixa.spec.ts`) + job `e2e` no CI; `lint`, `typecheck`, `test:coverage`, `test:rls`, `build` e `test:e2e` verdes.
 
-## Próximo passo imediato (início do PR 4)
-1. Após `push` e `merge` do PR 3, ler `docs/backlog.md` para alinhar o desenho e a spec do **PR 4** (aba **Resumo** com visão Mês/Total, gastos por categoria expansível, gastos por cartão, projeção de parcelas futuras 6 meses + Importação/Exportação JSON compatível com `app_financas.html` + testes E2E Playwright).
-2. Discutir a decisão de **Importação JSON** (somar aos dados existentes evitando duplicados vs substituir) e aguardar `"ok"` antes de codar.
+## Próximo passo imediato
+1. Usuário faz `git checkout main`, `git merge --no-ff feat/pr4-resumo-json-e2e` e `git push origin main` para subir o MVP completo em produção (Vercel) e acompanhar o CI (incluindo `rls` e `e2e`).
+2. Validar o MVP em produção (login Google, importar um `financas.json` real se desejar, conferir aba **Resumo**).
+3. Consultar `docs/backlog.md` para priorizar melhorias pós-MVP (CSV, lançamentos recorrentes, fechamento de fatura por cartão).
 
 ## Referências
 - Regras permanentes: `CLAUDE.md`
-- Specs concluídas: `docs/specs/01-esqueleto-e-login-google.md`, `docs/specs/02-banco-rls-cartoes-categorias.md`, `docs/specs/03-dominio-financeiro-lancar-extrato.md`
+- Specs concluídas: `docs/specs/01-esqueleto-e-login-google.md`, `docs/specs/02-banco-rls-cartoes-categorias.md`, `docs/specs/03-dominio-financeiro-lancar-extrato.md`, `docs/specs/04-resumo-migracao-json-e2e.md`
 - ADRs: `docs/adr/0001-stack-e-arquitetura.md`, `docs/adr/0002-modelo-relacional-e-rls.md`
-- Próximos PRs / pendências futuras: `docs/backlog.md` (ler apenas sob demanda)
+- Pós-MVP / ideias futuras: `docs/backlog.md` (ler apenas sob demanda)
 - **Regra deste arquivo:** manter sempre enxuto (até ~35 linhas), sobrescrevendo o estado a cada PR.
