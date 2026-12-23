@@ -77,8 +77,8 @@ Migrar o protótipo local (`app_financas.html`) para um aplicativo web online, g
 ## 7. Fluxo de Colaboração
 
 - **Explicar o desenho/plano antes de codar** e aguardar aprovação (`"ok"`) antes de implementar.
-- Trabalhar em **um PR por vez**, em entregas pequenas e verificáveis.
-- A IA faz o `commit`; **`push` e `merge` são sempre executados pelo usuário**.
+- Trabalhar em **uma entrega por vez**, sempre em **uma branch nova por entrega** para manter o histórico organizado.
+- A IA faz o `commit` na branch da entrega; **`merge` local na `main` (`git merge --no-ff`) e `push` (`git push origin main`) são sempre executados pelo usuário** (sem necessidade de abrir Pull Request no GitHub).
 - Sempre explicar comandos `git` novos ou menos comuns.
 - Responder sempre em **português**.
 
