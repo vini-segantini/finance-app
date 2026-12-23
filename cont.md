@@ -13,7 +13,7 @@
 ## Próximo passo imediato
 1. Usuário faz `git checkout main`, `git merge --no-ff feat/pr4-resumo-json-e2e` e `git push origin main` para subir o MVP completo em produção (Vercel) e acompanhar o CI (incluindo `rls` e `e2e`).
 2. Validar o MVP em produção (login Google, importar um `financas.json` real se desejar, conferir aba **Resumo**).
-3. Consultar `docs/backlog.md` para priorizar melhorias pós-MVP (CSV, lançamentos recorrentes, fechamento de fatura por cartão).
+3. Consultar `docs/backlog.md` para alinhar o desenho do **PR 5 (pós-MVP)**: backup automático do `financas.json` no Google Drive com escopo restrito `drive.file` (100% Free Tier), além das demais ideias futuras.
 
 ## Referências
 - Regras permanentes: `CLAUDE.md`
