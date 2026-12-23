@@ -7,6 +7,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 ## [Unreleased]
 
 ### Added
+- **PR 4 (Resumo, Migração JSON e E2E Playwright — conclusão do MVP):**
+  - Domínio puro de agregações financeiras (`src/domain/summary.ts`) e de exportação/importação JSON compatível com `app_financas.html` (`src/domain/backup.ts`, com deduplicação em multiconjunto, validação Zod e limites de segurança), totalizando 60 testes unitários (~98,1% de cobertura em `src/domain/`).
+  - Toggle **Mês / Total** no cabeçalho e nova aba **Resumo** (`src/components/ResumoView.tsx`) com cards de Entradas/Saídas/Saldo/Taxa de poupança, gastos por categoria expansível, gastos por cartão (incluindo `"Cartão removido"`) e projeção de parcelas futuras para os próximos 6 meses.
+  - Seção **Backup e migração (JSON)** na aba **Config** (`src/components/BackupManager.tsx`, `src/infra/repositories/backup.ts` e `importBackupJsonAction`) com exportação de `financas.json` e importação em modo **Mesclar (padrão)** ou **Substituir tudo** (com confirmação explícita `SUBSTITUIR`).
+  - Suíte E2E com Playwright (`playwright.config.ts`, `tests/e2e/livro-caixa.spec.ts`) cobrindo redirecionamento sem sessão e o fluxo completo autenticado contra Supabase local, além do novo job `e2e` no `.github/workflows/ci.yml`.
+  - Documentação: `docs/specs/04-resumo-migracao-json-e2e.md`.
 - **PR 3 (Domínio Financeiro, Lançar e Extrato):**
   - Domínio puro de datas civis no fuso `America/Sao_Paulo` (`src/domain/dates.ts`), parcelamento exato em centavos `bigint` com resto na 1ª parcela (`src/domain/money.ts`) e regras/schemas Zod de transações, filtros e totais (`src/domain/transactions.ts`) com 98,99% de cobertura unitária (49 testes).
   - Repositório de lançamentos (`src/infra/repositories/transactions.ts`), ajuste em `ensureDefaultCategories` para verificar `despesa` e `receita` separadamente, e Server Actions validadas com Zod (`createTransactionAction`, `updateTransactionAction`, `deleteTransactionAction`).

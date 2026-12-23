@@ -4,6 +4,10 @@ import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
+  importBackupInputSchema,
+  parseBackupJson,
+} from '@/domain/backup';
+import {
   createCardInputSchema,
   deleteCardInputSchema,
   doesDeleteConfirmationMatch,
@@ -19,6 +23,7 @@ import {
   deleteTransactionInputSchema,
   updateTransactionInputSchema,
 } from '@/domain/transactions';
+import { importBackupData } from '@/infra/repositories/backup';
 import {
   createCard,
   deleteCard,
@@ -367,6 +372,59 @@ export async function deleteTransactionAction(rawInput: {
     return {
       ok: false,
       error: toErrorMessage(error, 'Não foi possível remover o lançamento.'),
+    };
+  }
+}
+
+export async function importBackupJsonAction(rawInput: {
+  rawJson: string;
+  mode?: string;
+  confirmationText?: string;
+}): Promise<ActionResult> {
+  const auth = await requireAuthenticatedClient();
+  if (!auth) {
+    return { ok: false, error: 'Sessão expirada. Faça login novamente.' };
+  }
+
+  const parsedInput = importBackupInputSchema.safeParse(rawInput);
+  if (!parsedInput.success) {
+    return {
+      ok: false,
+      error:
+        parsedInput.error.issues[0]?.message ?? 'Dados de importação inválidos.',
+    };
+  }
+
+  try {
+    const backupPayload = parseBackupJson(parsedInput.data.rawJson);
+    const result = await importBackupData(
+      auth.supabase,
+      auth.user.id,
+      backupPayload,
+      parsedInput.data.mode,
+    );
+    revalidatePath('/');
+
+    if (parsedInput.data.mode === 'replace') {
+      return {
+        ok: true,
+        message: `Dados substituídos: ${result.importedTransactions} lançamento(s), ${result.createdCards} cartão(ões) e ${result.createdCategories} categoria(s) importados.`,
+      };
+    }
+
+    const skippedText =
+      result.skippedDuplicates > 0
+        ? ` (${result.skippedDuplicates} duplicado(s) ignorado(s))`
+        : '';
+
+    return {
+      ok: true,
+      message: `Importação concluída: ${result.importedTransactions} lançamento(s) adicionado(s)${skippedText}.`,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error: toErrorMessage(error, 'Não foi possível importar o arquivo JSON.'),
     };
   }
 }

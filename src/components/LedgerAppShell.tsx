@@ -6,22 +6,27 @@ import type { Category } from '@/domain/categories';
 import { formatMonthLabel, shiftMonthKey } from '@/domain/dates';
 import { formatCentsToBrl } from '@/domain/money';
 import {
+  type SummaryScope,
+  computeScopedSummary,
+} from '@/domain/summary';
+import {
   type Transaction,
   type TransactionDTO,
-  computeMonthSummary,
   fromTransactionDTO,
 } from '@/domain/transactions';
 import { signOutAction } from '@/app/actions';
+import { BackupManager } from './BackupManager';
 import { CardsManager } from './CardsManager';
 import { CategoriesManager } from './CategoriesManager';
 import { ExtratoView } from './ExtratoView';
 import { LaunchForm } from './LaunchForm';
+import { ResumoView } from './ResumoView';
 import {
   DeleteTransactionModal,
   EditTransactionModal,
 } from './TransactionModals';
 
-type ActiveTab = 'lancar' | 'extrato' | 'cartoes' | 'config';
+type ActiveTab = 'lancar' | 'extrato' | 'resumo' | 'cartoes' | 'config';
 
 interface LedgerAppShellProps {
   greeting: string;
@@ -44,6 +49,7 @@ export function LedgerAppShell({
 }: LedgerAppShellProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>('lancar');
   const [selectedMonthKey, setSelectedMonthKey] = useState(initialMonthKey);
+  const [viewScope, setViewScope] = useState<SummaryScope>('month');
   const [editingTxn, setEditingTxn] = useState<Transaction | null>(null);
   const [deletingTxn, setDeletingTxn] = useState<Transaction | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -66,10 +72,12 @@ export function LedgerAppShell({
     [cards],
   );
 
-  const monthSummary = useMemo(
-    () => computeMonthSummary(transactions, selectedMonthKey),
-    [selectedMonthKey, transactions],
+  const scopedSummary = useMemo(
+    () => computeScopedSummary(transactions, viewScope, selectedMonthKey),
+    [selectedMonthKey, transactions, viewScope],
   );
+
+  const isTotalView = viewScope === 'total';
 
   function handleFeedback(next: { type: 'success' | 'error'; text: string }) {
     setFeedback(next);
@@ -88,39 +96,64 @@ export function LedgerAppShell({
             <p className="brand-eyebrow" style={{ marginBottom: 4 }}>
               Livro-caixa pessoal · {greeting}
             </p>
-            <div className="month-nav">
-              <button
-                type="button"
-                className="month-nav-btn"
-                aria-label="Mês anterior"
-                onClick={() =>
-                  setSelectedMonthKey((prev) => shiftMonthKey(prev, -1))
-                }
-              >
-                ‹
-              </button>
-              <h1 className="month-label">
-                {formatMonthLabel(selectedMonthKey)}
-              </h1>
-              <button
-                type="button"
-                className="month-nav-btn"
-                aria-label="Próximo mês"
-                onClick={() =>
-                  setSelectedMonthKey((prev) => shiftMonthKey(prev, 1))
-                }
-              >
-                ›
-              </button>
-              {selectedMonthKey !== initialMonthKey && (
+            <div className="month-row">
+              <div className="month-nav">
+                {!isTotalView && (
+                  <button
+                    type="button"
+                    className="month-nav-btn"
+                    aria-label="Mês anterior"
+                    onClick={() =>
+                      setSelectedMonthKey((prev) => shiftMonthKey(prev, -1))
+                    }
+                  >
+                    ‹
+                  </button>
+                )}
+                <h1 className="month-label">
+                  {isTotalView ? 'Visão total' : formatMonthLabel(selectedMonthKey)}
+                </h1>
+                {!isTotalView && (
+                  <button
+                    type="button"
+                    className="month-nav-btn"
+                    aria-label="Próximo mês"
+                    onClick={() =>
+                      setSelectedMonthKey((prev) => shiftMonthKey(prev, 1))
+                    }
+                  >
+                    ›
+                  </button>
+                )}
+                {!isTotalView && selectedMonthKey !== initialMonthKey && (
+                  <button
+                    type="button"
+                    className="month-today-btn"
+                    onClick={() => setSelectedMonthKey(initialMonthKey)}
+                  >
+                    Hoje
+                  </button>
+                )}
+              </div>
+
+              <div className="scope-toggle" role="group" aria-label="Escopo da visão">
                 <button
                   type="button"
-                  className="month-today-btn"
-                  onClick={() => setSelectedMonthKey(initialMonthKey)}
+                  className={!isTotalView ? 'active' : ''}
+                  aria-pressed={!isTotalView}
+                  onClick={() => setViewScope('month')}
                 >
-                  Hoje
+                  Mês
                 </button>
-              )}
+                <button
+                  type="button"
+                  className={isTotalView ? 'active' : ''}
+                  aria-pressed={isTotalView}
+                  onClick={() => setViewScope('total')}
+                >
+                  Total
+                </button>
+              </div>
             </div>
           </div>
 
@@ -136,30 +169,33 @@ export function LedgerAppShell({
             className="balance-num mono"
             style={{
               color:
-                monthSummary.balanceCents >= 0n
+                scopedSummary.balanceCents >= 0n
                   ? 'var(--income)'
                   : 'var(--expense)',
             }}
           >
-            {formatCentsToBrl(monthSummary.balanceCents)}
+            {formatCentsToBrl(scopedSummary.balanceCents)}
           </span>
-          <span className="balance-sub">saldo do mês</span>
+          <span className="balance-sub">
+            saldo {isTotalView ? 'total' : 'do mês'}
+          </span>
         </div>
 
         <div className="mini-stats">
           <span>
             Entradas{' '}
-            <b className="mono">{formatCentsToBrl(monthSummary.incomeCents)}</b>
+            <b className="mono">{formatCentsToBrl(scopedSummary.incomeCents)}</b>
           </span>
           <span>
             Saídas{' '}
             <b className="mono">
-              {formatCentsToBrl(monthSummary.expenseCents)}
+              {formatCentsToBrl(scopedSummary.expenseCents)}
             </b>
           </span>
-          {monthSummary.savingsRatePercent !== null && (
+          {scopedSummary.savingsRatePercent !== null && (
             <span>
-              Poupança <b className="mono">{monthSummary.savingsRatePercent}%</b>
+              Poupança{' '}
+              <b className="mono">{scopedSummary.savingsRatePercent}%</b>
             </span>
           )}
         </div>
@@ -179,6 +215,13 @@ export function LedgerAppShell({
           onClick={() => handleTabChange('extrato')}
         >
           Extrato
+        </button>
+        <button
+          type="button"
+          className={`tab ${activeTab === 'resumo' ? 'active' : ''}`}
+          onClick={() => handleTabChange('resumo')}
+        >
+          Resumo
         </button>
         <button
           type="button"
@@ -239,6 +282,18 @@ export function LedgerAppShell({
           />
         )}
 
+        {activeTab === 'resumo' && (
+          <ResumoView
+            scope={viewScope}
+            selectedMonthKey={selectedMonthKey}
+            transactions={transactions}
+            categoriesById={categoriesById}
+            cardsById={cardsById}
+            onEdit={setEditingTxn}
+            onDelete={setDeletingTxn}
+          />
+        )}
+
         {activeTab === 'cartoes' && (
           <CardsManager
             cards={cards}
@@ -250,10 +305,18 @@ export function LedgerAppShell({
         )}
 
         {activeTab === 'config' && (
-          <CategoriesManager
-            categories={categories}
-            onFeedback={handleFeedback}
-          />
+          <>
+            <CategoriesManager
+              categories={categories}
+              onFeedback={handleFeedback}
+            />
+            <BackupManager
+              cards={cards}
+              categories={categories}
+              transactions={transactions}
+              onFeedback={handleFeedback}
+            />
+          </>
         )}
       </div>
 
