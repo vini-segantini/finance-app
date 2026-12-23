@@ -1,7 +1,7 @@
 # Spec 01: Esqueleto do Projeto, Login Google e CI
 
 - **PR:** #1
-- **Status:** Aprovada para implementação
+- **Status:** Concluída e validada em produção
 
 ## Objetivo
 Entregar a base funcional, segura e verificável do **Livro-Caixa** em Next.js + Supabase, pronta para deploy na Vercel e validação automática no GitHub Actions, antes de migrar as telas financeiras.
@@ -31,7 +31,7 @@ Entregar a base funcional, segura e verificável do **Livro-Caixa** em Next.js +
 - `.github/dependabot.yml` configurado para atualizações semanais de npm e GitHub Actions.
 
 ## Critérios de Aceite
-- [ ] `npm run lint`, `npm run typecheck`, `npm run test:coverage` e `npm run build` passam localmente sem erros.
-- [ ] Acesso a `/` sem sessão redireciona para `/login`.
-- [ ] Fluxo de login com Google exibe `"Olá, <nome>"` em `/` e o botão **"Sair"** encerra a sessão corretamente.
-- [ ] O arquivo legado `app_financas.html` permanece preservado como referência no repositório.
+- [x] `npm run lint`, `npm run typecheck`, `npm run test:coverage` e `npm run build` passam localmente sem erros.
+- [x] Acesso a `/` sem sessão redireciona para `/login`.
+- [x] Fluxo de login com Google exibe `"Olá, <nome>"` em `/` e o botão **"Sair"** encerra a sessão corretamente.
+- [x] O arquivo legado `app_financas.html` permanece preservado como referência no repositório.
