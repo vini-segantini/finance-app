@@ -1,8 +1,15 @@
 import { redirect } from 'next/navigation';
+import { LedgerAppShell } from '@/components/LedgerAppShell';
+import type { Card } from '@/domain/cards';
+import type { Category } from '@/domain/categories';
 import { formatUserGreeting } from '@/domain/user';
+import { listCards } from '@/infra/repositories/cards';
+import {
+  ensureDefaultCategories,
+  listCategories,
+} from '@/infra/repositories/categories';
 import { hasSupabasePublicEnv } from '@/infra/supabase/env';
 import { createSupabaseServerClient } from '@/infra/supabase/server';
-import { signOutAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,30 +37,29 @@ export default async function HomePage() {
     email: user.email,
   });
 
+  let cards: Card[] = [];
+  let categories: Category[] = [];
+  let dbError: string | null = null;
+
+  try {
+    await ensureDefaultCategories(supabase, user.id);
+    [cards, categories] = await Promise.all([
+      listCards(supabase),
+      listCategories(supabase),
+    ]);
+  } catch (error) {
+    dbError =
+      error instanceof Error
+        ? error.message
+        : 'Não foi possível carregar os dados do banco.';
+  }
+
   return (
-    <main className="page-shell">
-      <section className="ledger-card" aria-labelledby="home-greeting">
-        <span className="status-badge">
-          <span className="status-dot" aria-hidden="true" />
-          Sessão ativa
-        </span>
-        <p className="brand-eyebrow">Livro-Caixa</p>
-        <h1 id="home-greeting" className="card-title">
-          {greeting}
-        </h1>
-        <p className="card-subtitle">
-          Autenticação com Google concluída com sucesso. As telas de
-          lançamentos, extrato e resumo entram nos próximos PRs.
-        </p>
-
-        <hr className="divider" />
-
-        <form action={signOutAction}>
-          <button type="submit" className="btn-secondary">
-            Sair
-          </button>
-        </form>
-      </section>
-    </main>
+    <LedgerAppShell
+      greeting={greeting}
+      cards={cards}
+      categories={categories}
+      dbError={dbError}
+    />
   );
 }
