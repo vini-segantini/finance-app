@@ -227,7 +227,14 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
       const firstCatToggle = page.locator('button.cat-toggle').first();
       await expect(firstCatToggle).toContainText('100%');
       await firstCatToggle.click();
-      await expect(page.getByText('Fone Bluetooth')).toBeVisible();
+      const expandedRow = page.locator('.bar-row.is-expanded').first();
+      await expect(expandedRow).toBeVisible();
+      const catDropdown = expandedRow.locator('.cat-dropdown');
+      await expect(catDropdown).toBeVisible();
+      await expect(catDropdown.locator('.cat-dropdown-header')).toContainText(
+        '1 lançamento',
+      );
+      await expect(catDropdown.getByText('Fone Bluetooth')).toBeVisible();
 
       await page.getByRole('button', { name: 'Total', exact: true }).click();
       await expect(
@@ -480,6 +487,48 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
       expect(nameBox!.x + nameBox!.width).toBeLessThanOrEqual(valueBox!.x + 1);
       // Linha 2 (metadados) fica abaixo da linha 1 (título + valor)
       expect(metaBox!.y).toBeGreaterThanOrEqual(topBox!.y + topBox!.height - 1);
+
+      // Expandir categoria longa no mobile e validar hierarquia visual do dropdown sem overflow
+      await longCatToggle.click();
+      const mobileExpandedRow = page.locator('.bar-row.is-expanded').first();
+      const mobileDropdown = mobileExpandedRow.locator('.cat-dropdown');
+      await expect(mobileExpandedRow).toBeVisible();
+      await expect(mobileDropdown).toBeVisible();
+      await expect(mobileDropdown.locator('.cat-dropdown-header')).toContainText(
+        '1 lançamento',
+      );
+      await expect(
+        mobileDropdown.getByText('Supermercado Mensal Família Completo'),
+      ).toBeVisible();
+      // Badge redundante da própria categoria não é repetido dentro do dropdown
+      await expect(
+        mobileDropdown.locator('.txn-meta .badge', {
+          hasText: longCategoryName,
+        }),
+      ).toHaveCount(0);
+
+      const hierarchyMetrics = await page.evaluate(() => {
+        const row = document.querySelector('.bar-row.is-expanded');
+        const dropdown = row?.querySelector('.cat-dropdown');
+        if (!row || !dropdown) return null;
+        const rowStyle = getComputedStyle(row);
+        const dropdownStyle = getComputedStyle(dropdown);
+        const rowRect = row.getBoundingClientRect();
+        const dropdownRect = dropdown.getBoundingClientRect();
+        return {
+          rowBg: rowStyle.backgroundColor,
+          dropdownBg: dropdownStyle.backgroundColor,
+          dropdownBorderLeftWidth: parseFloat(dropdownStyle.borderLeftWidth),
+          indented: dropdownRect.x > rowRect.x,
+        };
+      });
+      expect(hierarchyMetrics).not.toBeNull();
+      expect(hierarchyMetrics!.dropdownBg).not.toBe(hierarchyMetrics!.rowBg);
+      expect(hierarchyMetrics!.dropdownBorderLeftWidth).toBeGreaterThanOrEqual(
+        3,
+      );
+      expect(hierarchyMetrics!.indented).toBe(true);
+      await expectNoHorizontalOverflow(page);
 
       // Conferir Extrato no mobile sem overflow
       await bottomNav.getByRole('button', { name: 'Extrato' }).click();
