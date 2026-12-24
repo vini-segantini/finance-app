@@ -182,12 +182,21 @@ export function ResumoView({
               item.sharePercent === 0 && item.totalCents > 0n
                 ? '<1%'
                 : `${item.sharePercent}%`;
+            const panelId = `cat-dropdown-${item.categoryId}`;
+            const countLabel =
+              item.transactions.length === 1
+                ? '1 lançamento'
+                : `${item.transactions.length} lançamentos`;
             return (
-              <div key={item.categoryId} className="bar-row">
+              <div
+                key={item.categoryId}
+                className={`bar-row${expanded ? ' is-expanded' : ''}`}
+              >
                 <button
                   type="button"
                   className="bar-head cat-toggle"
                   aria-expanded={expanded}
+                  aria-controls={panelId}
                   onClick={() =>
                     setExpandedCategoryId((prev) =>
                       prev === item.categoryId ? null : item.categoryId,
@@ -223,17 +232,28 @@ export function ResumoView({
                   />
                 </div>
                 {expanded && (
-                  <div className="ledger-list" style={{ marginTop: 6 }}>
-                    {item.transactions.map((txn) => (
-                      <TransactionRow
-                        key={txn.id}
-                        transaction={txn}
-                        categoriesById={categoriesById}
-                        cardsById={cardsById}
-                        onEdit={onEdit}
-                        onDelete={onDelete}
-                      />
-                    ))}
+                  <div
+                    id={panelId}
+                    className="cat-dropdown"
+                    role="region"
+                    aria-label={`Lançamentos de ${item.categoryName}`}
+                  >
+                    <div className="cat-dropdown-header">
+                      <span>{countLabel}</span>
+                    </div>
+                    <div className="cat-dropdown-list">
+                      {item.transactions.map((txn) => (
+                        <TransactionRow
+                          key={txn.id}
+                          transaction={txn}
+                          categoriesById={categoriesById}
+                          cardsById={cardsById}
+                          onEdit={onEdit}
+                          onDelete={onDelete}
+                          hideCategoryBadge
+                        />
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>

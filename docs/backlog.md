@@ -13,8 +13,9 @@
 - **PR 6 — Experiência Mobile-First, PWA, Lançamento em Pop-up e Config Expansível:** concluído (`main` em `009b314`).
 - **PR 7 — Aba `Análises` (Visualizações Dinâmicas e Linha do Tempo) e Upgrade no `Resumo`:** concluído (`main` em `1d02fa5`).
 - **PR 8 — Polimento visual de `Gastos por categoria` no `Resumo` (e revisão de nomes longos no mobile):** concluído (`main` em `4dcf1c8`).
-- **PR 9 — Exportação em CSV:** concluído (aguardando merge na `main`).
-  - Exportar lançamentos (mês selecionado ou histórico completo) em CSV compatível com Excel/Google Sheets (UTF-8 com BOM, escape RFC 4180, proteção contra formula injection e formatação monetária a partir de centavos `bigint`).
+- **PR 9 — Exportação em CSV:** concluído (`main` em `306fbc9`).
+- **PR 10 — Hierarquia visual no dropdown de `Gastos por categoria` no `Resumo`:** concluído (aguardando merge na `main`).
+  - Destaque visual da categoria expandida (`.bar-row.is-expanded`) e painel filho `.cat-dropdown` com superfície contrastante, recuo, guia lateral, contagem de lançamentos e sem badge redundante, com zero overflow no mobile.
 
 ## Ideias futuras (pós-MVP)
 - Lançamentos recorrentes (ex.: salário, aluguel, assinaturas mensais).

@@ -12,6 +12,7 @@ interface TransactionRowProps {
   cardsById: Map<string, Card>;
   onEdit: (transaction: Transaction) => void;
   onDelete: (transaction: Transaction) => void;
+  hideCategoryBadge?: boolean;
 }
 
 export function TransactionRow({
@@ -20,6 +21,7 @@ export function TransactionRow({
   cardsById,
   onEdit,
   onDelete,
+  hideCategoryBadge = false,
 }: TransactionRowProps) {
   const categoryName =
     categoriesById.get(transaction.categoryId)?.name ?? 'Sem categoria';
@@ -61,7 +63,9 @@ export function TransactionRow({
       <div className="txn-bottom">
         <div className="txn-meta">
           <span>{formatDateShort(transaction.date)}</span>
-          <span className="badge">{categoryName}</span>
+          {!hideCategoryBadge && (
+            <span className="badge">{categoryName}</span>
+          )}
           {methodLabel && (
             <span
               className={`badge ${methodLabel === 'Cartão removido' ? 'muted' : ''}`}

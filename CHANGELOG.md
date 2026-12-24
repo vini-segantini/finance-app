@@ -7,6 +7,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 ## [Unreleased]
 
 ### Added
+- **PR 10 (Hierarquia visual no dropdown de `Gastos por categoria` no `Resumo`):**
+  - Destaque visual da categoria principal em `src/components/ResumoView.tsx` e `src/app/globals.css` (`.bar-cat-name` em `font-weight: 600`, container delimitado `.bar-row.is-expanded` em `--paper-alt` com borda e seta `▾` em `--rule`, além de trilho da barra ajustado para contraste).
+  - Novo painel filho `.cat-dropdown` (`role="region"` + `aria-controls`/`id`) com superfície mais clara (`#faf7f0`), recuo à esquerda, guia lateral `3px solid var(--rule)`, cabeçalho com contagem de lançamentos e linhas mais compactas.
+  - Prop opcional `hideCategoryBadge` em `src/components/TransactionRow.tsx` para evitar repetição do badge da própria categoria dentro do dropdown no `Resumo` (mantendo inalterado no `Extrato`).
+  - Cobertura E2E Playwright (`tests/e2e/livro-caixa.spec.ts`) validando contraste de superfície, guia lateral, recuo, ocultação do badge redundante e zero overflow horizontal no mobile (`390×844`) com categoria de nome longo.
+  - Documentação: `docs/specs/10-hierarquia-dropdown-resumo.md`.
 - **PR 9 (Exportação em CSV compatível com Excel e Google Sheets):**
   - Nova camada de domínio pura `src/domain/csv.ts` com 15 testes unitários em `src/domain/csv.test.ts` (102 testes no total, 98,43% de cobertura de linhas em `src/domain/`): UTF-8 com BOM (`\uFEFF`), separador `;` PT-BR (configurável para `,`), CRLF e escape RFC 4180, proteção contra *CSV Formula Injection* (`=`, `+`, `-`, `@`, `\t`, `\r`) em colunas textuais e formatação monetária com sinal a partir de centavos `bigint` sem ponto flutuante.
   - Nova seção expansível **Exportar CSV** em `Config` (`src/components/CsvExportSection.tsx` + `src/components/ConfigView.tsx`) com seleção de escopo (**Mês selecionado** ou **Todos os lançamentos**) e contagem de registros.
