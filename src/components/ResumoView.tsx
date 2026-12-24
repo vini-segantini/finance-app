@@ -194,9 +194,19 @@ export function ResumoView({
                     )
                   }
                 >
-                  <span className="bar-cat-label">
-                    <span>{item.categoryName}</span>
-                    <span className="cat-share mono">{shareLabel}</span>
+                  <span className="bar-head-top">
+                    <span className="bar-cat-title-wrap">
+                      <span className="cat-arrow" aria-hidden="true">
+                        {expanded ? '▾' : '▸'}
+                      </span>
+                      <span className="bar-cat-name">{item.categoryName}</span>
+                    </span>
+                    <span className="mono bar-cat-value">
+                      {formatCentsToBrl(item.totalCents)}
+                    </span>
+                  </span>
+                  <span className="bar-head-meta">
+                    <span className="cat-share mono">{shareLabel} do total</span>
                     {deltas && (
                       <DeltaBadge
                         delta={catDelta}
@@ -204,12 +214,6 @@ export function ResumoView({
                         previousMonthShort={previousMonthShort}
                       />
                     )}
-                    <span className="cat-arrow" aria-hidden="true">
-                      {expanded ? '▾' : '▸'}
-                    </span>
-                  </span>
-                  <span className="mono bar-cat-value">
-                    {formatCentsToBrl(item.totalCents)}
                   </span>
                 </button>
                 <div className="bar-track" aria-hidden="true">

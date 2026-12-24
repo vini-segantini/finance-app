@@ -378,6 +378,20 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
       ).toBeHidden();
       await expectNoHorizontalOverflow(page);
 
+      // Cadastrar categoria de nome longo em Config -> Categorias
+      const longCategoryName = 'Aluguel/Manutenção/Móveis/Eletros/Contas';
+      await bottomNav.getByRole('button', { name: 'Config' }).click();
+      await page.getByRole('button', { name: /categorias/i }).click();
+      await page.locator('#new-cat-name').fill(longCategoryName);
+      await page
+        .locator('section[aria-label="Gestão de categorias"]')
+        .getByRole('button', { name: 'Adicionar' })
+        .click();
+      await expect(
+        page.getByLabel(`Nome da categoria ${longCategoryName}`),
+      ).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+
       // Abrir Bottom Sheet pelo botão "+" da Bottom Nav
       await bottomNav.getByRole('button', { name: 'Novo lançamento' }).click();
       const launchDialog = page.getByRole('dialog', {
@@ -389,7 +403,10 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
       await launchDialog
         .getByLabel('Descrição')
         .fill('Supermercado Mensal Família Completo');
-      await launchDialog.getByLabel('Valor (R$)').fill('245,90');
+      await launchDialog.getByLabel('Valor (R$)').fill('1245,90');
+      await launchDialog
+        .getByLabel('Categoria')
+        .selectOption({ label: longCategoryName });
       await launchDialog
         .getByRole('button', { name: 'Lançar despesa' })
         .click();
@@ -401,6 +418,32 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
         .getByRole('button', { name: 'Fechar', exact: true })
         .click();
 
+      // Conferir Resumo no mobile: 2 linhas limpas sem colisão entre nome longo e valor
+      await bottomNav.getByRole('button', { name: 'Resumo' }).click();
+      const longCatToggle = page
+        .locator('button.cat-toggle', { hasText: longCategoryName })
+        .first();
+      await expect(longCatToggle).toBeVisible();
+      await expect(longCatToggle.locator('.bar-head-meta')).toContainText(
+        '100% do total',
+      );
+      await expectNoHorizontalOverflow(page);
+
+      const [nameBox, valueBox, topBox, metaBox] = await Promise.all([
+        longCatToggle.locator('.bar-cat-name').boundingBox(),
+        longCatToggle.locator('.bar-cat-value').boundingBox(),
+        longCatToggle.locator('.bar-head-top').boundingBox(),
+        longCatToggle.locator('.bar-head-meta').boundingBox(),
+      ]);
+      expect(nameBox).not.toBeNull();
+      expect(valueBox).not.toBeNull();
+      expect(topBox).not.toBeNull();
+      expect(metaBox).not.toBeNull();
+      // Nome longo não colide horizontalmente com o valor R$
+      expect(nameBox!.x + nameBox!.width).toBeLessThanOrEqual(valueBox!.x + 1);
+      // Linha 2 (metadados) fica abaixo da linha 1 (título + valor)
+      expect(metaBox!.y).toBeGreaterThanOrEqual(topBox!.y + topBox!.height - 1);
+
       // Conferir Extrato no mobile sem overflow
       await bottomNav.getByRole('button', { name: 'Extrato' }).click();
       await expect(
@@ -408,11 +451,13 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
       ).toBeVisible();
       await expectNoHorizontalOverflow(page);
 
-      // Conferir Análises no mobile sem overflow (3M, 6M e 12M)
+      // Conferir Análises no mobile sem overflow (3M, 6M, 12M, chips e donut com nome longo)
       await bottomNav.getByRole('button', { name: 'Análises' }).click();
       await expect(
         page.getByRole('heading', { name: 'Entradas vs. Saídas' }),
       ).toBeVisible();
+      await page.locator('.category-chip').first().click();
+      await page.locator('.donut-legend-row').first().click();
       await expectNoHorizontalOverflow(page);
 
       await page.getByRole('button', { name: '12M', exact: true }).click();
@@ -426,9 +471,6 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
       await expectNoHorizontalOverflow(page);
 
       await page.getByRole('button', { name: /cartões/i }).click();
-      await expectNoHorizontalOverflow(page);
-
-      await page.getByRole('button', { name: /categorias/i }).click();
       await expectNoHorizontalOverflow(page);
 
       await page.getByRole('button', { name: /backup google drive/i }).click();
