@@ -995,9 +995,17 @@ button {
   font-family: inherit;
 }
 
-.filter-clear {
+.filter-actions {
   grid-column: 1 / -1;
-  justify-self: start;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filter-clear,
+.filter-export-btn {
   background: var(--paper-alt);
   border: none;
   border-radius: var(--radius);
@@ -1005,6 +1013,20 @@ button {
   font-size: 12px;
   color: var(--ink);
   font-weight: 500;
+}
+
+.filter-export-btn {
+  border: 1px solid var(--ink-faint);
+  background: #fff;
+}
+
+.filter-export-btn:hover:not(:disabled) {
+  background: var(--paper-alt);
+}
+
+.filter-export-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* Escopo de parcelas nos modais */

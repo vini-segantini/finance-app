@@ -293,6 +293,7 @@ export function LedgerAppShell({
             cardsById={cardsById}
             onEdit={setEditingTxn}
             onDelete={setDeletingTxn}
+            onFeedback={handleFeedback}
           />
         )}
 
@@ -310,6 +311,8 @@ export function LedgerAppShell({
             cards={cards}
             categories={categories}
             transactions={transactions}
+            categoriesById={categoriesById}
+            cardsById={cardsById}
             selectedMonthKey={selectedMonthKey}
             currentMonthKey={initialMonthKey}
             driveBackupStatus={driveBackupStatus}

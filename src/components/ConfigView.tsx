@@ -8,14 +8,17 @@ import type { Transaction } from '@/domain/transactions';
 import { BackupManager } from './BackupManager';
 import { CardsManager } from './CardsManager';
 import { CategoriesManager } from './CategoriesManager';
+import { CsvExportSection } from './CsvExportSection';
 import { DriveBackupSection } from './DriveBackupSection';
 
-export type ConfigSectionId = 'cards' | 'categories' | 'drive' | 'json';
+export type ConfigSectionId = 'cards' | 'categories' | 'drive' | 'json' | 'csv';
 
 interface ConfigViewProps {
   cards: Card[];
   categories: Category[];
   transactions: Transaction[];
+  categoriesById: Map<string, Category>;
+  cardsById: Map<string, Card>;
   selectedMonthKey: string;
   currentMonthKey: string;
   driveBackupStatus: DriveBackupStatus;
@@ -81,6 +84,8 @@ export function ConfigView({
   cards,
   categories,
   transactions,
+  categoriesById,
+  cardsById,
   selectedMonthKey,
   currentMonthKey,
   driveBackupStatus,
@@ -94,6 +99,7 @@ export function ConfigView({
     categories: initialOpenSection === 'categories',
     drive: initialOpenSection === 'drive',
     json: initialOpenSection === 'json',
+    csv: initialOpenSection === 'csv',
   });
 
   function toggleSection(id: ConfigSectionId) {
@@ -173,6 +179,22 @@ export function ConfigView({
           cards={cards}
           categories={categories}
           transactions={transactions}
+          onFeedback={onFeedback}
+        />
+      </ConfigAccordionCard>
+
+      <ConfigAccordionCard
+        id="csv"
+        title="Exportar CSV"
+        summary="Planilha Excel / Google Sheets"
+        isOpen={openSections.csv}
+        onToggle={() => toggleSection('csv')}
+      >
+        <CsvExportSection
+          transactions={transactions}
+          categoriesById={categoriesById}
+          cardsById={cardsById}
+          selectedMonthKey={selectedMonthKey}
           onFeedback={onFeedback}
         />
       </ConfigAccordionCard>

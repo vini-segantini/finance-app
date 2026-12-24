@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import type { Card } from '@/domain/cards';
 import type { Category } from '@/domain/categories';
+import { buildCsvFilename, buildTransactionsCsv } from '@/domain/csv';
 import { formatDateShort, formatMonthLabel, monthKeyFromDate } from '@/domain/dates';
 import {
   type ExtratoFilters,
@@ -10,6 +11,7 @@ import {
   filterMonthTransactions,
   groupTransactionsByDate,
 } from '@/domain/transactions';
+import { triggerCsvDownload } from './CsvExportSection';
 import { TransactionRow } from './TransactionRow';
 
 interface ExtratoViewProps {
@@ -21,6 +23,7 @@ interface ExtratoViewProps {
   cardsById: Map<string, Card>;
   onEdit: (transaction: Transaction) => void;
   onDelete: (transaction: Transaction) => void;
+  onFeedback: (feedback: { type: 'success' | 'error'; text: string }) => void;
 }
 
 const DEFAULT_FILTERS: ExtratoFilters = {
@@ -38,6 +41,7 @@ export function ExtratoView({
   cardsById,
   onEdit,
   onDelete,
+  onFeedback,
 }: ExtratoViewProps) {
   const [filters, setFilters] = useState<ExtratoFilters>(DEFAULT_FILTERS);
 
@@ -90,6 +94,21 @@ export function ExtratoView({
     effectiveFilters.type !== 'all' ||
     effectiveFilters.categoryId !== 'all' ||
     effectiveFilters.method !== 'all';
+
+  function handleExportExtratoCsv() {
+    if (filtered.length === 0) {
+      return;
+    }
+
+    const csv = buildTransactionsCsv(filtered, categoriesById, cardsById);
+    const filename = buildCsvFilename('month', selectedMonthKey);
+    triggerCsvDownload(csv, filename);
+
+    onFeedback({
+      type: 'success',
+      text: `CSV ${filename} exportado com ${filtered.length} lançamento(s).`,
+    });
+  }
 
   return (
     <section aria-label="Extrato mensal">
@@ -150,15 +169,28 @@ export function ExtratoView({
           )}
         </select>
 
-        {hasActiveFilter && (
+        <div className="filter-actions">
+          {hasActiveFilter ? (
+            <button
+              type="button"
+              className="filter-clear"
+              onClick={() => setFilters(DEFAULT_FILTERS)}
+            >
+              Limpar
+            </button>
+          ) : (
+            <span />
+          )}
+
           <button
             type="button"
-            className="filter-clear"
-            onClick={() => setFilters(DEFAULT_FILTERS)}
+            className="filter-export-btn"
+            onClick={handleExportExtratoCsv}
+            disabled={filtered.length === 0}
           >
-            Limpar
+            Exportar CSV
           </button>
-        )}
+        </div>
       </div>
 
       {dayGroups.length > 0 ? (

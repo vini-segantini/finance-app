@@ -7,6 +7,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 ## [Unreleased]
 
 ### Added
+- **PR 9 (Exportação em CSV compatível com Excel e Google Sheets):**
+  - Nova camada de domínio pura `src/domain/csv.ts` com 15 testes unitários em `src/domain/csv.test.ts` (102 testes no total, 98,43% de cobertura de linhas em `src/domain/`): UTF-8 com BOM (`\uFEFF`), separador `;` PT-BR (configurável para `,`), CRLF e escape RFC 4180, proteção contra *CSV Formula Injection* (`=`, `+`, `-`, `@`, `\t`, `\r`) em colunas textuais e formatação monetária com sinal a partir de centavos `bigint` sem ponto flutuante.
+  - Nova seção expansível **Exportar CSV** em `Config` (`src/components/CsvExportSection.tsx` + `src/components/ConfigView.tsx`) com seleção de escopo (**Mês selecionado** ou **Todos os lançamentos**) e contagem de registros.
+  - Atalho **Exportar CSV** na barra de filtros do `Extrato` (`src/components/ExtratoView.tsx`) respeitando os filtros ativos do mês.
+  - Cobertura E2E Playwright (`tests/e2e/livro-caixa.spec.ts`) validando download completo (`livro-caixa-completo.csv`) e mensal (`livro-caixa-YYYY-MM.csv`), BOM UTF-8, cabeçalho, parcelas e neutralização de formula injection.
+  - Documentação: `docs/specs/09-exportacao-csv.md`.
 - **PR 8 (Polimento visual em `Gastos por categoria` no `Resumo` e nomes longos em `Análises`):**
   - Reestruturação de cada item de **Gastos por categoria** em `src/components/ResumoView.tsx` e `src/app/globals.css` em **2 linhas consistentes**: linha 1 com seta de expandir (`▸`/`▾`) fixa à esquerda, nome da categoria com quebra segura (`overflow-wrap: anywhere`) e valor `R$` alinhado à direita sem colisão; linha 2 recuada com `{share}% do total` e `DeltaBadge` discretos.
   - Blindagem contra nomes longos em `src/components/AnalisesView.tsx` e `src/app/globals.css`: truncamento com `ellipsis` e `title` completo nos chips de categoria (`.category-chip`), nas pílulas de legenda/detalhe (`.legend-pill`) e na legenda do Donut (`.donut-legend-row`), além de reticências (`…`) no rótulo central do Donut.
