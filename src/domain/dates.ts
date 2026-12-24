@@ -138,6 +138,16 @@ export function formatMonthLabel(monthKey: string): string {
   return `${monthName} de ${yearStr}`;
 }
 
+export function formatMonthShortLabel(monthKey: string): string {
+  if (!isValidMonthKey(monthKey)) {
+    throw new Error('Mês inválido.');
+  }
+  const [yearStr, monthStr] = monthKey.split('-');
+  const monthShort = MONTH_SHORT_PT[Number(monthStr) - 1];
+  const shortYear = (yearStr ?? '').slice(-2);
+  return `${monthShort}/${shortYear}`;
+}
+
 export function formatDateShort(dateIso: string): string {
   if (!isValidIsoDate(dateIso)) {
     throw new Error('Data inválida.');

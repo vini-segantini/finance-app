@@ -56,7 +56,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       ? 'config'
       : resolvedSearchParams?.tab === 'extrato'
         ? 'extrato'
-        : 'resumo';
+        : resolvedSearchParams?.tab === 'analises'
+          ? 'analises'
+          : 'resumo';
   const initialDriveNotice = parseDriveCallbackNotice(
     resolvedSearchParams?.drive,
   );

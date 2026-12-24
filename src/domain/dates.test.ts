@@ -5,6 +5,7 @@ import {
   daysInMonth,
   formatDateShort,
   formatMonthLabel,
+  formatMonthShortLabel,
   isLeapYear,
   isValidIsoDate,
   isValidMonthKey,
@@ -67,10 +68,14 @@ describe('dates domain', () => {
     expect(() => addMonthsToDate('2026-02-30', 1)).toThrow();
   });
 
-  it('formata mês por extenso e data curta em pt-BR', () => {
+  it('formata mês por extenso, curto e data curta em pt-BR', () => {
     expect(formatMonthLabel('2026-03')).toBe('março de 2026');
     expect(formatMonthLabel('2026-12')).toBe('dezembro de 2026');
     expect(() => formatMonthLabel('2026-99')).toThrow();
+
+    expect(formatMonthShortLabel('2026-03')).toBe('mar/26');
+    expect(formatMonthShortLabel('2026-12')).toBe('dez/26');
+    expect(() => formatMonthShortLabel('2026-99')).toThrow();
 
     expect(formatDateShort('2026-12-05')).toBe('05 dez');
     expect(formatDateShort('2026-01-31')).toBe('31 jan');

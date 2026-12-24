@@ -60,6 +60,7 @@ export interface CategoryExpenseSummary {
   categoryId: string;
   categoryName: string;
   totalCents: Cents;
+  sharePercent: number;
   barWidthPercent: number;
   transactions: Transaction[];
 }
@@ -72,9 +73,11 @@ export function computeExpensesByCategory(
 ): CategoryExpenseSummary[] {
   const scoped = getScopedTransactions(transactions, scope, selectedMonthKey);
   const grouped = new Map<string, { totalCents: Cents; items: Transaction[] }>();
+  let totalExpensesCents = 0n;
 
   for (const t of scoped) {
     if (t.type !== 'despesa') continue;
+    totalExpensesCents += t.amountCents;
     const entry = grouped.get(t.categoryId);
     if (entry) {
       entry.totalCents += t.amountCents;
@@ -102,6 +105,10 @@ export function computeExpensesByCategory(
 
   return rows.map((row) => ({
     ...row,
+    sharePercent:
+      totalExpensesCents > 0n
+        ? Number((row.totalCents * 100n + totalExpensesCents / 2n) / totalExpensesCents)
+        : 0,
     barWidthPercent:
       maxCents > 0n
         ? Number((row.totalCents * 100n + maxCents / 2n) / maxCents)
