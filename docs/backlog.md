@@ -11,7 +11,8 @@
 ## Entregas pós-MVP
 - **PR 5 — Backup automático e restauração no Google Drive (`finance_app/finance.json`, escopo `drive.file`):** concluído (`main` em `d393e94`).
 - **PR 6 — Experiência Mobile-First, PWA, Lançamento em Pop-up e Config Expansível:** concluído (`main` em `009b314`).
-- **PR 7 — Aba `Análises` (Visualizações Dinâmicas e Linha do Tempo) e Upgrade no `Resumo`:** implementado na branch `feat/pr7-analises-graficos` (aguardando merge na `main`).
+- **PR 7 — Aba `Análises` (Visualizações Dinâmicas e Linha do Tempo) e Upgrade no `Resumo`:** concluído (`main` em `1d02fa5`).
+- **PR 8 — Polimento visual de `Gastos por categoria` no `Resumo` (e revisão de nomes longos no mobile):** concluído (aguardando merge na `main`).
 
 ## Ideias futuras (pós-MVP)
 - Exportação em CSV além do JSON.

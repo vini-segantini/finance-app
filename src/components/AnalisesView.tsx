@@ -565,7 +565,9 @@ export function AnalisesView({
                         stackColorById.get(cat.categoryId) ?? OTHER_CATEGORY_COLOR,
                     }}
                   />
-                  {cat.categoryName}
+                  <span className="legend-pill-name" title={cat.categoryName}>
+                    {cat.categoryName}
+                  </span>
                 </span>
               ))}
             </div>
@@ -588,8 +590,12 @@ export function AnalisesView({
                               OTHER_CATEGORY_COLOR,
                           }}
                         />
-                        {seg.categoryName}{' '}
-                        <b className="mono">{formatCentsToBrl(seg.amountCents)}</b>
+                        <span className="legend-pill-name" title={seg.categoryName}>
+                          {seg.categoryName}
+                        </span>
+                        <b className="mono legend-pill-val">
+                          {formatCentsToBrl(seg.amountCents)}
+                        </b>
                       </span>
                     ))}
                   </div>
@@ -632,6 +638,7 @@ export function AnalisesView({
                     type="button"
                     className={`category-chip ${active ? 'active' : ''}`}
                     aria-pressed={active}
+                    title={cat.categoryName}
                     onClick={() => {
                       setSelectedCategoryId(cat.categoryId);
                       setSelectedTrendMonth(null);
@@ -848,7 +855,11 @@ export function AnalisesView({
                 </g>
 
                 <text x="90" y="82" textAnchor="middle" className="donut-center-label">
-                  {activeDonutSlice ? activeDonutSlice.categoryName.slice(0, 14) : 'Total'}
+                  {activeDonutSlice
+                    ? activeDonutSlice.categoryName.length > 14
+                      ? `${activeDonutSlice.categoryName.slice(0, 13)}…`
+                      : activeDonutSlice.categoryName
+                    : 'Total'}
                 </text>
                 <text x="90" y="102" textAnchor="middle" className="donut-center-value mono">
                   {activeDonutSlice
@@ -882,7 +893,9 @@ export function AnalisesView({
                         className="legend-dot"
                         style={{ background: color }}
                       />
-                      <span className="donut-legend-name">{slice.categoryName}</span>
+                      <span className="donut-legend-name" title={slice.categoryName}>
+                        {slice.categoryName}
+                      </span>
                     </span>
                     <span className="donut-legend-right mono">
                       <span className="donut-legend-pct">{shareLabel}</span>

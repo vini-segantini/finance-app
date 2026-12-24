@@ -7,6 +7,11 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 ## [Unreleased]
 
 ### Added
+- **PR 8 (Polimento visual em `Gastos por categoria` no `Resumo` e nomes longos em `Análises`):**
+  - Reestruturação de cada item de **Gastos por categoria** em `src/components/ResumoView.tsx` e `src/app/globals.css` em **2 linhas consistentes**: linha 1 com seta de expandir (`▸`/`▾`) fixa à esquerda, nome da categoria com quebra segura (`overflow-wrap: anywhere`) e valor `R$` alinhado à direita sem colisão; linha 2 recuada com `{share}% do total` e `DeltaBadge` discretos.
+  - Blindagem contra nomes longos em `src/components/AnalisesView.tsx` e `src/app/globals.css`: truncamento com `ellipsis` e `title` completo nos chips de categoria (`.category-chip`), nas pílulas de legenda/detalhe (`.legend-pill`) e na legenda do Donut (`.donut-legend-row`), além de reticências (`…`) no rótulo central do Donut.
+  - Teste E2E mobile (`tests/e2e/livro-caixa.spec.ts`, viewport `390×844`) ampliado com categoria de nome longo (`Aluguel/Manutenção/Móveis/Eletros/Contas`) verificando ausência de overflow horizontal e ausência de sobreposição entre título e valor no `Resumo` e em `Análises`.
+  - Documentação: `docs/specs/08-polimento-gastos-categoria.md`.
 - **PR 7 (Aba `Análises`, Gráficos SVG e Upgrade no `Resumo`):**
   - Nova camada de domínio pura `src/domain/analytics.ts` (com `formatMonthShortLabel` em `src/domain/dates.ts` e `sharePercent` em `src/domain/summary.ts`) + 13 novos testes unitários em `src/domain/analytics.test.ts` (87 testes no total, 97,82% de cobertura em `src/domain/`).
   - Nova aba **`Análises`** (`src/components/AnalisesView.tsx`) integrada à navegação desktop (`Resumo · Extrato · Análises · Config`) e à Bottom Nav mobile de 5 posições (centralizando o botão **`+`**), com 4 gráficos interativos em **SVG puro** (zero dependências novas) e seletor `3M` / `6M` / `12M`:
