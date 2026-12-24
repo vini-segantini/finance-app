@@ -93,8 +93,6 @@ export function DriveBackupSection({
       aria-label="Backup automático no Google Drive"
       className="backup-section"
     >
-      <hr className="divider" />
-      <h2 className="section-title">Backup automático (Google Drive)</h2>
       <p className="hint-text" style={{ marginTop: 0, marginBottom: 12 }}>
         Mantém uma cópia atualizada em <code>{status.filePath}</code> usando o
         escopo restrito <code>drive.file</code> (acesso apenas aos arquivos

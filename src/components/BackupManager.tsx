@@ -123,8 +123,6 @@ export function BackupManager({
 
   return (
     <section aria-label="Backup e migração JSON" className="backup-section">
-      <hr className="divider" />
-      <h2 className="section-title">Backup e migração (JSON)</h2>
       <p className="hint-text" style={{ marginTop: 0, marginBottom: 14 }}>
         Compatível com o arquivo <code>financas.json</code> do protótipo{' '}
         <code>app_financas.html</code>.

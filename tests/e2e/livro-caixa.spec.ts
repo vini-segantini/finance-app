@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { expect, test, type BrowserContext } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ??
@@ -87,8 +87,27 @@ async function authenticateContextWithLocalUser(
   return { userId: created.user.id };
 }
 
+async function expectNoHorizontalOverflow(page: Page) {
+  const metrics = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+}
+
 test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
-  test('redireciona visitante não autenticado para /login', async ({ page }) => {
+  test('redireciona visitante não autenticado para /login e serve manifest PWA', async ({
+    page,
+    request,
+  }) => {
+    const manifestRes = await request.get('/manifest.webmanifest');
+    expect(manifestRes.status()).toBe(200);
+    const manifestJson = await manifestRes.json();
+    expect(manifestJson.name).toBe('Livro-Caixa');
+    expect(manifestJson.display).toBe('standalone');
+    expect(Array.isArray(manifestJson.icons)).toBe(true);
+    expect(manifestJson.icons.length).toBeGreaterThanOrEqual(2);
+
     await page.goto('/');
     await expect(page).toHaveURL(/\/login$/);
     await expect(
@@ -99,7 +118,7 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
-  test('fluxo completo: cartão, parcelamento, extrato, resumo e backup JSON', async ({
+  test('fluxo completo desktop: cartão em Config, lançamento em pop-up, extrato, resumo e backup JSON', async ({
     browser,
     baseURL,
   }) => {
@@ -126,36 +145,65 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
 
       await expect(page.getByText(/livro-caixa pessoal/i)).toBeVisible();
 
-      // 1. Cadastrar cartão na aba Cartões
-      await page.getByRole('button', { name: 'Cartões' }).click();
+      const desktopNav = page.getByRole('navigation', {
+        name: 'Navegação principal',
+      });
+      await expect(
+        desktopNav.getByRole('button', { name: 'Resumo' }),
+      ).toHaveAttribute('aria-current', 'page');
+
+      // 1. Cadastrar cartão dentro de Config (accordion Cartões)
+      await desktopNav.getByRole('button', { name: 'Config' }).click();
+      await page.getByRole('button', { name: /cartões/i }).click();
       await page.getByPlaceholder(/nome do cartão/i).fill('Nubank E2E');
       await page.getByRole('button', { name: 'Adicionar' }).click();
       await expect(page.getByText('Nubank E2E')).toBeVisible();
 
-      // 2. Lançar receita e despesa parcelada (3x de R$ 100,00 -> 33,34 + 33,33 + 33,33)
-      await page.getByRole('button', { name: 'Lançar', exact: true }).click();
+      // 2. Abrir pop-up "+ Novo lançamento" e lançar receita + despesa parcelada 3x
+      await desktopNav
+        .getByRole('button', { name: '+ Novo lançamento' })
+        .click();
+
+      const launchDialog = page.getByRole('dialog', {
+        name: 'Novo lançamento',
+      });
+      await expect(launchDialog).toBeVisible();
 
       // Receita
-      await page.getByRole('tab', { name: 'Receita' }).click();
-      await page.getByLabel('Descrição').fill('Salário E2E');
-      await page.getByLabel('Valor (R$)').fill('1000,00');
-      await page.getByRole('button', { name: 'Lançar receita' }).click();
-      await expect(page.getByText('Receita lançada.')).toBeVisible();
+      await launchDialog.getByRole('tab', { name: 'Receita' }).click();
+      await launchDialog.getByLabel('Descrição').fill('Salário E2E');
+      await launchDialog.getByLabel('Valor (R$)').fill('1000,00');
+      await launchDialog
+        .getByRole('button', { name: 'Lançar receita' })
+        .click();
+      await expect(launchDialog.getByText('Receita lançada.')).toBeVisible();
 
-      // Despesa parcelada no cartão
-      await page.getByRole('tab', { name: 'Despesa' }).click();
-      await page.getByLabel('Descrição').fill('Fone Bluetooth');
-      await page.getByLabel('Valor (R$)').fill('100,00');
-      await page
+      // Clicar em "Lançar outro" para registrar a despesa parcelada
+      await launchDialog.getByRole('button', { name: 'Lançar outro' }).click();
+
+      await launchDialog.getByRole('tab', { name: 'Despesa' }).click();
+      await launchDialog.getByLabel('Descrição').fill('Fone Bluetooth');
+      await launchDialog.getByLabel('Valor (R$)').fill('100,00');
+      await launchDialog
         .getByLabel('Forma de pagamento')
         .selectOption({ label: 'Nubank E2E' });
-      await page.getByLabel('Parcelas').fill('3');
-      await expect(page.getByText(/1ª de R\$\s*33,34/i)).toBeVisible();
-      await page.getByRole('button', { name: 'Lançar despesa' }).click();
-      await expect(page.getByText('Compra parcelada em 3x lançada.')).toBeVisible();
+      await launchDialog.getByLabel('Parcelas').fill('3');
+      await expect(launchDialog.getByText(/1ª de R\$\s*33,34/i)).toBeVisible();
+      await launchDialog
+        .getByRole('button', { name: 'Lançar despesa' })
+        .click();
+      await expect(
+        launchDialog.getByText('Compra parcelada em 3x lançada.'),
+      ).toBeVisible();
+
+      // Fechar pop-up
+      await launchDialog
+        .getByRole('button', { name: 'Fechar', exact: true })
+        .click();
+      await expect(launchDialog).toHaveCount(0);
 
       // 3. Conferir Extrato com filtro por cartão
-      await page.getByRole('button', { name: 'Extrato' }).click();
+      await desktopNav.getByRole('button', { name: 'Extrato' }).click();
       await expect(page.getByText('Fone Bluetooth')).toBeVisible();
       await expect(page.getByText('1/3')).toBeVisible();
       await page
@@ -167,37 +215,34 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
       await expect(page.getByText('Salário E2E')).toBeVisible();
 
       // 4. Conferir aba Resumo (Mês vs Total, categoria expansível e projeção 6 meses)
-      await page.getByRole('button', { name: 'Resumo' }).click();
+      await desktopNav.getByRole('button', { name: 'Resumo' }).click();
       await expect(page.getByText('Gastos por categoria')).toBeVisible();
       await expect(page.getByText('Gastos por cartão')).toBeVisible();
       await expect(
         page.getByText('Parcelas futuras (próximos 6 meses)'),
       ).toBeVisible();
-      // Parcelas futuras comprometidas: 2ª (33,33) + 3ª (33,33) = R$ 66,66
       await expect(page.getByText(/R\$\s*66,66/)).toBeVisible();
 
-      // Expandir categoria de despesa (Alimentação é a primeira padrão)
-      const firstCatToggle = page
-        .locator('button.cat-toggle')
-        .first();
+      const firstCatToggle = page.locator('button.cat-toggle').first();
       await firstCatToggle.click();
       await expect(page.getByText('Fone Bluetooth')).toBeVisible();
 
-      // Alternar para visão Total no cabeçalho
       await page.getByRole('button', { name: 'Total', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Visão total' })).toBeVisible();
-      // No escopo Total, as 3 parcelas somam R$ 100,00
-      await expect(page.locator('.stat-card').nth(1)).toContainText(/R\$\s*100,00/);
+      await expect(
+        page.getByRole('heading', { name: 'Visão total' }),
+      ).toBeVisible();
+      await expect(page.locator('.stat-card').nth(1)).toContainText(
+        /R\$\s*100,00/,
+      );
 
-      // Voltar para Mês
       await page.getByRole('button', { name: 'Mês', exact: true }).click();
 
-      // 5. Conferir seção Google Drive e exportar/reimportar JSON (modo Mesclar idempotente) na aba Config
-      await page.getByRole('button', { name: 'Config' }).click();
-      await expect(
-        page.getByRole('heading', { name: 'Backup automático (Google Drive)' }),
-      ).toBeVisible();
+      // 5. Conferir accordions Google Drive e Backup JSON na aba Config
+      await desktopNav.getByRole('button', { name: 'Config' }).click();
+      await page.getByRole('button', { name: /backup google drive/i }).click();
       await expect(page.getByText('finance_app/finance.json')).toBeVisible();
+
+      await page.getByRole('button', { name: /backup json/i }).click();
       const [download] = await Promise.all([
         page.waitForEvent('download'),
         page.getByRole('button', { name: 'Exportar financas.json' }).click(),
@@ -208,14 +253,14 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
       expect(downloadedPath).toBeTruthy();
 
       // Reimportar o mesmo JSON no modo Mesclar -> 0 adicionados, 4 duplicados ignorados
-      await page
-        .locator('#backup-json-file')
-        .setInputFiles(downloadedPath!);
+      await page.locator('#backup-json-file').setInputFiles(downloadedPath!);
       await page
         .getByRole('button', { name: 'Importar e mesclar JSON' })
         .click();
       await expect(
-        page.getByText(/0 lançamento\(s\) adicionado\(s\) \(4 duplicado\(s\) ignorado\(s\)\)/i),
+        page.getByText(
+          /0 lançamento\(s\) adicionado\(s\) \(4 duplicado\(s\) ignorado\(s\)\)/i,
+        ),
       ).toBeVisible();
 
       // Importar em modo Substituir tudo
@@ -257,10 +302,103 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
       ).toBeVisible();
 
       // Confirmar que apenas o dado migrado existe no Extrato
-      await page.getByRole('button', { name: 'Extrato' }).click();
+      await desktopNav.getByRole('button', { name: 'Extrato' }).click();
       await expect(page.getByText('Aluguel Migrado')).toBeVisible();
-      await expect(page.locator('.txn-row').getByText('Cartão Migrado')).toBeVisible();
+      await expect(
+        page.locator('.txn-row').getByText('Cartão Migrado'),
+      ).toBeVisible();
       await expect(page.getByText('Fone Bluetooth')).toHaveCount(0);
+    } finally {
+      await context.close().catch(() => undefined);
+      if (userId) {
+        await admin.auth.admin.deleteUser(userId);
+      }
+    }
+  });
+
+  test('fluxo mobile (390x844): Bottom Nav, Bottom Sheet +, accordions Config e zero overflow horizontal', async ({
+    browser,
+    baseURL,
+  }) => {
+    const { url, anonKey, serviceRoleKey } = getLocalSupabaseEnv();
+    const admin = createClient(url, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    let userId: string | null = null;
+
+    try {
+      const auth = await authenticateContextWithLocalUser(
+        context,
+        baseURL ?? 'http://127.0.0.1:3100',
+        admin,
+        url,
+        anonKey,
+      );
+      userId = auth.userId;
+
+      const page = await context.newPage();
+      await page.goto('/');
+
+      const bottomNav = page.getByRole('navigation', {
+        name: 'Navegação inferior',
+      });
+      await expect(bottomNav).toBeVisible();
+      await expect(
+        page.getByRole('navigation', { name: 'Navegação principal' }),
+      ).toBeHidden();
+      await expectNoHorizontalOverflow(page);
+
+      // Abrir Bottom Sheet pelo botão "+" da Bottom Nav
+      await bottomNav.getByRole('button', { name: 'Novo lançamento' }).click();
+      const launchDialog = page.getByRole('dialog', {
+        name: 'Novo lançamento',
+      });
+      await expect(launchDialog).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+
+      await launchDialog
+        .getByLabel('Descrição')
+        .fill('Supermercado Mensal Família Completo');
+      await launchDialog.getByLabel('Valor (R$)').fill('245,90');
+      await launchDialog
+        .getByRole('button', { name: 'Lançar despesa' })
+        .click();
+      await expect(launchDialog.getByText('Despesa lançada.')).toBeVisible();
+      await expect(
+        launchDialog.getByRole('button', { name: 'Lançar outro' }),
+      ).toBeVisible();
+      await launchDialog
+        .getByRole('button', { name: 'Fechar', exact: true })
+        .click();
+
+      // Conferir Extrato no mobile sem overflow
+      await bottomNav.getByRole('button', { name: 'Extrato' }).click();
+      await expect(
+        page.getByText('Supermercado Mensal Família Completo'),
+      ).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+
+      // Conferir Config com todos os accordions expansíveis sem overflow
+      await bottomNav.getByRole('button', { name: 'Config' }).click();
+      await expectNoHorizontalOverflow(page);
+
+      await page.getByRole('button', { name: /cartões/i }).click();
+      await expectNoHorizontalOverflow(page);
+
+      await page.getByRole('button', { name: /categorias/i }).click();
+      await expectNoHorizontalOverflow(page);
+
+      await page.getByRole('button', { name: /backup google drive/i }).click();
+      await expectNoHorizontalOverflow(page);
+
+      await page.getByRole('button', { name: /backup json/i }).click();
+      await expectNoHorizontalOverflow(page);
     } finally {
       await context.close().catch(() => undefined);
       if (userId) {
