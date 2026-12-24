@@ -19,19 +19,16 @@ import {
   fromTransactionDTO,
 } from '@/domain/transactions';
 import { signOutAction } from '@/app/actions';
-import { BackupManager } from './BackupManager';
-import { CardsManager } from './CardsManager';
-import { CategoriesManager } from './CategoriesManager';
-import { DriveBackupSection } from './DriveBackupSection';
+import { ConfigView } from './ConfigView';
 import { ExtratoView } from './ExtratoView';
-import { LaunchForm } from './LaunchForm';
+import { LaunchModal } from './LaunchModal';
 import { ResumoView } from './ResumoView';
 import {
   DeleteTransactionModal,
   EditTransactionModal,
 } from './TransactionModals';
 
-type ActiveTab = 'lancar' | 'extrato' | 'resumo' | 'cartoes' | 'config';
+type ActiveTab = 'resumo' | 'extrato' | 'config';
 
 interface LedgerAppShellProps {
   greeting: string;
@@ -50,7 +47,7 @@ export function LedgerAppShell({
   greeting,
   initialTodayIso,
   initialMonthKey,
-  initialTab = 'lancar',
+  initialTab = 'resumo',
   initialFeedback = null,
   cards,
   categories,
@@ -61,6 +58,7 @@ export function LedgerAppShell({
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
   const [selectedMonthKey, setSelectedMonthKey] = useState(initialMonthKey);
   const [viewScope, setViewScope] = useState<SummaryScope>('month');
+  const [isLaunchOpen, setIsLaunchOpen] = useState(false);
   const [editingTxn, setEditingTxn] = useState<Transaction | null>(null);
   const [deletingTxn, setDeletingTxn] = useState<Transaction | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -103,76 +101,75 @@ export function LedgerAppShell({
     <main className="app-container">
       <header className="app-header">
         <div className="app-header-top">
-          <div>
-            <p className="brand-eyebrow" style={{ marginBottom: 4 }}>
-              Livro-caixa pessoal · {greeting}
-            </p>
-            <div className="month-row">
-              <div className="month-nav">
-                {!isTotalView && (
-                  <button
-                    type="button"
-                    className="month-nav-btn"
-                    aria-label="Mês anterior"
-                    onClick={() =>
-                      setSelectedMonthKey((prev) => shiftMonthKey(prev, -1))
-                    }
-                  >
-                    ‹
-                  </button>
-                )}
-                <h1 className="month-label">
-                  {isTotalView ? 'Visão total' : formatMonthLabel(selectedMonthKey)}
-                </h1>
-                {!isTotalView && (
-                  <button
-                    type="button"
-                    className="month-nav-btn"
-                    aria-label="Próximo mês"
-                    onClick={() =>
-                      setSelectedMonthKey((prev) => shiftMonthKey(prev, 1))
-                    }
-                  >
-                    ›
-                  </button>
-                )}
-                {!isTotalView && selectedMonthKey !== initialMonthKey && (
-                  <button
-                    type="button"
-                    className="month-today-btn"
-                    onClick={() => setSelectedMonthKey(initialMonthKey)}
-                  >
-                    Hoje
-                  </button>
-                )}
-              </div>
+          <p className="brand-eyebrow app-greeting-eyebrow">
+            Livro-caixa pessoal · {greeting}
+          </p>
 
-              <div className="scope-toggle" role="group" aria-label="Escopo da visão">
-                <button
-                  type="button"
-                  className={!isTotalView ? 'active' : ''}
-                  aria-pressed={!isTotalView}
-                  onClick={() => setViewScope('month')}
-                >
-                  Mês
-                </button>
-                <button
-                  type="button"
-                  className={isTotalView ? 'active' : ''}
-                  aria-pressed={isTotalView}
-                  onClick={() => setViewScope('total')}
-                >
-                  Total
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <form action={signOutAction}>
+          <form action={signOutAction} className="signout-form">
             <button type="submit" className="btn-signout">
               Sair
             </button>
           </form>
+        </div>
+
+        <div className="month-row">
+          <div className="month-nav">
+            {!isTotalView && (
+              <button
+                type="button"
+                className="month-nav-btn"
+                aria-label="Mês anterior"
+                onClick={() =>
+                  setSelectedMonthKey((prev) => shiftMonthKey(prev, -1))
+                }
+              >
+                ‹
+              </button>
+            )}
+            <h1 className="month-label">
+              {isTotalView ? 'Visão total' : formatMonthLabel(selectedMonthKey)}
+            </h1>
+            {!isTotalView && (
+              <button
+                type="button"
+                className="month-nav-btn"
+                aria-label="Próximo mês"
+                onClick={() =>
+                  setSelectedMonthKey((prev) => shiftMonthKey(prev, 1))
+                }
+              >
+                ›
+              </button>
+            )}
+            {!isTotalView && selectedMonthKey !== initialMonthKey && (
+              <button
+                type="button"
+                className="month-today-btn"
+                onClick={() => setSelectedMonthKey(initialMonthKey)}
+              >
+                Hoje
+              </button>
+            )}
+          </div>
+
+          <div className="scope-toggle" role="group" aria-label="Escopo da visão">
+            <button
+              type="button"
+              className={!isTotalView ? 'active' : ''}
+              aria-pressed={!isTotalView}
+              onClick={() => setViewScope('month')}
+            >
+              Mês
+            </button>
+            <button
+              type="button"
+              className={isTotalView ? 'active' : ''}
+              aria-pressed={isTotalView}
+              onClick={() => setViewScope('total')}
+            >
+              Total
+            </button>
+          </div>
         </div>
 
         <div className="balance-row">
@@ -212,41 +209,40 @@ export function LedgerAppShell({
         </div>
       </header>
 
-      <nav className="tabs" aria-label="Navegação principal">
+      <nav className="tabs desktop-tabs" aria-label="Navegação principal">
+        <div className="tabs-group">
+          <button
+            type="button"
+            className={`tab ${activeTab === 'resumo' ? 'active' : ''}`}
+            aria-current={activeTab === 'resumo' ? 'page' : undefined}
+            onClick={() => handleTabChange('resumo')}
+          >
+            Resumo
+          </button>
+          <button
+            type="button"
+            className={`tab ${activeTab === 'extrato' ? 'active' : ''}`}
+            aria-current={activeTab === 'extrato' ? 'page' : undefined}
+            onClick={() => handleTabChange('extrato')}
+          >
+            Extrato
+          </button>
+          <button
+            type="button"
+            className={`tab ${activeTab === 'config' ? 'active' : ''}`}
+            aria-current={activeTab === 'config' ? 'page' : undefined}
+            onClick={() => handleTabChange('config')}
+          >
+            Config
+          </button>
+        </div>
+
         <button
           type="button"
-          className={`tab ${activeTab === 'lancar' ? 'active' : ''}`}
-          onClick={() => handleTabChange('lancar')}
+          className="tab-launch-btn"
+          onClick={() => setIsLaunchOpen(true)}
         >
-          Lançar
-        </button>
-        <button
-          type="button"
-          className={`tab ${activeTab === 'extrato' ? 'active' : ''}`}
-          onClick={() => handleTabChange('extrato')}
-        >
-          Extrato
-        </button>
-        <button
-          type="button"
-          className={`tab ${activeTab === 'resumo' ? 'active' : ''}`}
-          onClick={() => handleTabChange('resumo')}
-        >
-          Resumo
-        </button>
-        <button
-          type="button"
-          className={`tab ${activeTab === 'cartoes' ? 'active' : ''}`}
-          onClick={() => handleTabChange('cartoes')}
-        >
-          Cartões
-        </button>
-        <button
-          type="button"
-          className={`tab ${activeTab === 'config' ? 'active' : ''}`}
-          onClick={() => handleTabChange('config')}
-        >
-          Config
+          + Novo lançamento
         </button>
       </nav>
 
@@ -266,17 +262,15 @@ export function LedgerAppShell({
           </div>
         )}
 
-        {activeTab === 'lancar' && (
-          <LaunchForm
-            todayIso={initialTodayIso}
-            cards={cards}
-            categories={categories}
+        {activeTab === 'resumo' && (
+          <ResumoView
+            scope={viewScope}
+            selectedMonthKey={selectedMonthKey}
             transactions={transactions}
             categoriesById={categoriesById}
             cardsById={cardsById}
             onEdit={setEditingTxn}
             onDelete={setDeletingTxn}
-            onFeedback={handleFeedback}
           />
         )}
 
@@ -293,47 +287,117 @@ export function LedgerAppShell({
           />
         )}
 
-        {activeTab === 'resumo' && (
-          <ResumoView
-            scope={viewScope}
-            selectedMonthKey={selectedMonthKey}
-            transactions={transactions}
-            categoriesById={categoriesById}
-            cardsById={cardsById}
-            onEdit={setEditingTxn}
-            onDelete={setDeletingTxn}
-          />
-        )}
-
-        {activeTab === 'cartoes' && (
-          <CardsManager
+        {activeTab === 'config' && (
+          <ConfigView
             cards={cards}
+            categories={categories}
             transactions={transactions}
             selectedMonthKey={selectedMonthKey}
             currentMonthKey={initialMonthKey}
+            driveBackupStatus={driveBackupStatus}
+            initialOpenSection={initialFeedback ? 'drive' : null}
             onFeedback={handleFeedback}
           />
         )}
-
-        {activeTab === 'config' && (
-          <>
-            <CategoriesManager
-              categories={categories}
-              onFeedback={handleFeedback}
-            />
-            <DriveBackupSection
-              status={driveBackupStatus}
-              onFeedback={handleFeedback}
-            />
-            <BackupManager
-              cards={cards}
-              categories={categories}
-              transactions={transactions}
-              onFeedback={handleFeedback}
-            />
-          </>
-        )}
       </div>
+
+      <nav className="bottom-nav" aria-label="Navegação inferior">
+        <button
+          type="button"
+          className={`bottom-nav-item ${activeTab === 'resumo' ? 'active' : ''}`}
+          aria-current={activeTab === 'resumo' ? 'page' : undefined}
+          onClick={() => handleTabChange('resumo')}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 3v18h18" />
+            <path d="M7 15v-4" />
+            <path d="M12 15V8" />
+            <path d="M17 15v-7" />
+          </svg>
+          <span>Resumo</span>
+        </button>
+
+        <button
+          type="button"
+          className={`bottom-nav-item ${activeTab === 'extrato' ? 'active' : ''}`}
+          aria-current={activeTab === 'extrato' ? 'page' : undefined}
+          onClick={() => handleTabChange('extrato')}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <line x1="8" y1="6" x2="21" y2="6" />
+            <line x1="8" y1="12" x2="21" y2="12" />
+            <line x1="8" y1="18" x2="21" y2="18" />
+            <circle cx="4" cy="6" r="1" fill="currentColor" />
+            <circle cx="4" cy="12" r="1" fill="currentColor" />
+            <circle cx="4" cy="18" r="1" fill="currentColor" />
+          </svg>
+          <span>Extrato</span>
+        </button>
+
+        <button
+          type="button"
+          className="bottom-nav-fab"
+          aria-label="Novo lançamento"
+          onClick={() => setIsLaunchOpen(true)}
+        >
+          <span aria-hidden="true">+</span>
+        </button>
+
+        <button
+          type="button"
+          className={`bottom-nav-item ${activeTab === 'config' ? 'active' : ''}`}
+          aria-current={activeTab === 'config' ? 'page' : undefined}
+          onClick={() => handleTabChange('config')}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>Config</span>
+        </button>
+      </nav>
+
+      {isLaunchOpen && (
+        <LaunchModal
+          todayIso={initialTodayIso}
+          cards={cards}
+          categories={categories}
+          onClose={() => setIsLaunchOpen(false)}
+          onSuccessFeedback={(message) =>
+            handleFeedback({ type: 'success', text: message })
+          }
+        />
+      )}
 
       {editingTxn && (
         <EditTransactionModal

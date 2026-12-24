@@ -7,6 +7,14 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 ## [Unreleased]
 
 ### Added
+- **PR 6 (Experiência Mobile-First, PWA, Lançamento em Pop-up e Config Expansível):**
+  - Tela inicial padrão alterada para **Resumo** e navegação reorganizada em 3 abas (**Resumo**, **Extrato** e **Config**) com **Bottom Nav fixa** + botão **`+`** em destaque no mobile (`≤ 640px`) e botão **`+ Novo lançamento`** na barra superior no desktop.
+  - Novo componente `src/components/LaunchModal.tsx` (Bottom Sheet no mobile / modal no desktop) substituindo a antiga aba `Lançar`, com fluxo pós-salvamento oferecendo **"Lançar outro"** e **"Fechar"**.
+  - `Cartões` movido para dentro de **Config**, com a nova `src/components/ConfigView.tsx` organizando **Cartões**, **Categorias**, **Backup Google Drive** e **Backup JSON** em cards expansíveis (*accordion* acessível com resumo no cabeçalho).
+  - Correções mobile-first em `src/components/TransactionRow.tsx`, `src/components/TransactionModals.tsx` e `src/app/globals.css`: linhas de transação em 2 faixas sem sobreposição/corte, filtros do Extrato em grid responsivo, cabeçalho em 2 faixas, modais com rolagem interna e inputs `16px` no mobile.
+  - **PWA instalável** (Android/iOS): `src/app/manifest.ts` (`/manifest.webmanifest`), ícones PNG em `public/icons/`, meta tags `viewport` / `appleWebApp` em `src/app/layout.tsx` e liberação de `manifest.webmanifest` em `src/proxy.ts`.
+  - Testes E2E Playwright (`tests/e2e/livro-caixa.spec.ts`) atualizados para a nova navegação e ampliados com cenário mobile (`390×844`) validando Bottom Nav, Bottom Sheet `+`, accordions de `Config`, `/manifest.webmanifest` e zero overflow horizontal.
+  - Documentação: `docs/specs/06-mobile-pwa-e-ux.md`.
 - **PR 5 (Backup automático e restauração no Google Drive — Free Tier, escopo `drive.file`):**
   - Migration SQL (`supabase/migrations/20261223000001_user_drive_backups.sql`) criando `public.user_drive_backups` (1 registro por usuário, RLS restritivo, `REVOKE ALL FROM anon` e `GRANT ... TO authenticated`) + testes reais de RLS em `tests/rls/rls.test.ts`.
   - Domínio puro (`src/domain/drive-backup.ts`) e criptografia server-side `AES-256-GCM` (`src/infra/drive/token-cipher.ts`) + cliente REST da Google Drive API v3 (`src/infra/drive/google-drive-client.ts`), totalizando 74 testes unitários (~98,25% de cobertura em `src/domain/`).

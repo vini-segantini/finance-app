@@ -113,7 +113,7 @@ export function EditTransactionModal({
 
   return (
     <div
-      className="modal-overlay"
+      className="modal-overlay sheet-overlay"
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-txn-title"
@@ -121,7 +121,8 @@ export function EditTransactionModal({
         if (e.target === e.currentTarget && !isPending) onClose();
       }}
     >
-      <div className="modal-box">
+      <div className="modal-box sheet-box">
+        <div className="sheet-handle" aria-hidden="true" />
         <h2 id="edit-txn-title" className="modal-title">
           Editar lançamento
         </h2>
@@ -306,7 +307,7 @@ export function DeleteTransactionModal({
 
   return (
     <div
-      className="modal-overlay"
+      className="modal-overlay sheet-overlay"
       role="dialog"
       aria-modal="true"
       aria-labelledby="delete-txn-title"
@@ -314,7 +315,8 @@ export function DeleteTransactionModal({
         if (e.target === e.currentTarget && !isPending) onClose();
       }}
     >
-      <div className="modal-box">
+      <div className="modal-box sheet-box">
+        <div className="sheet-handle" aria-hidden="true" />
         <h2 id="delete-txn-title" className="modal-title">
           Excluir lançamento
         </h2>

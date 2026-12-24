@@ -1,21 +1,24 @@
 # Continuidade — Livro-Caixa
 
 ## Onde estamos
-- **MVP concluído e validado em produção (`main` em `16917b9`):** PRs 1 a 4 (Login Google, RLS, Lançar/Extrato/Cartões, Resumo, Migração JSON e E2E Playwright).
-- **PR 5 implementado na branch `feat/pr5-backup-google-drive` (pronto para merge local e push):**
-  - Migration `20261223000001_user_drive_backups.sql` (RLS + `REVOKE ALL FROM anon` + `GRANT ... TO authenticated`) + testes reais de RLS em `tests/rls/rls.test.ts`.
-  - Domínio puro (`src/domain/drive-backup.ts`), criptografia `AES-256-GCM` (`src/infra/drive/token-cipher.ts`) e cliente Google Drive API v3 (`src/infra/drive/google-drive-client.ts`) para `finance_app/finance.json` com escopo restrito `drive.file` (74 testes unitários, 98,25% de cobertura em `src/domain/`).
-  - Rotas OAuth (`/api/drive/connect`, `/api/drive/callback`), sync automático não bloqueante via `after()`, sync manual, desconexão com revogação e **Restaurar do Google Drive** (Mesclar / Substituir tudo) na aba **Config**.
-  - `lint`, `typecheck`, `test:coverage` e `build` verdes (Docker local parado no momento; `test:rls` e `test:e2e` validam no CI ou localmente após subir Docker).
+- **`feat/pr6-mobile-pwa-ux` (PR 6 implementado e pronto para merge na `main`):**
+  - Mobile-first (`TransactionRow` em 2 linhas, filtros em grid, header e modais responsivos), Bottom Nav fixa + botão `+` (e `+ Novo lançamento` no desktop) abrindo `LaunchModal` / Bottom Sheet com **"Lançar outro"** / **"Fechar"**.
+  - Tela inicial padrão alterada para `Resumo`; `Cartões` movido para `Config` com as 4 seções em cards expansíveis (*accordion*).
+  - PWA instalável (`src/app/manifest.ts`, `public/icons/`, meta tags Android/iOS e exclusão em `src/proxy.ts`).
+  - E2E Playwright atualizado para desktop + cenário mobile (`390×844`) com verificação de `/manifest.webmanifest` e zero overflow horizontal.
+  - `lint`, `typecheck`, `test:coverage` (74 testes, 98,25% em `src/domain/`) e `build` verdes.
 
 ## Próximo passo imediato
-1. Aplicar a migration `20261223000001_user_drive_backups.sql` no Supabase Cloud (`supabase db push` ou SQL Editor).
-2. Configurar Google Cloud Console (habilitar **Google Drive API** + callback `/api/drive/callback`) e envs na Vercel (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `DRIVE_TOKEN_ENCRYPTION_KEY`).
-3. Fazer merge local (`git checkout main`, `git merge --no-ff feat/pr5-backup-google-drive`, `git push origin main`), acompanhar CI verde (`quality`, `rls`, `e2e`, `gitleaks`, `codeql`) e validar o backup/restauração em produção.
+1. Usuário faz `merge --no-ff` da branch `feat/pr6-mobile-pwa-ux` na `main` e `git push origin main` (CI rodará RLS + E2E desktop/mobile).
+2. **PR 7 — Aba `Análises` (Visualizações Dinâmicas e Linha do Tempo):**
+   - Criar branch `feat/pr7-analises-graficos` a partir da `main` e escrever `docs/specs/07-analises-e-graficos.md` antes de codar.
+   - Domínio puro (`src/domain/analytics.ts` + testes unitários): séries `3M`/`6M`/`12M`, variação `% vs. mês anterior`, média histórica por categoria e top categorias + "Outras".
+   - Nova aba `Análises` (entra entre `+` e `Config` na Bottom Nav, centralizando o `+`) com linha do tempo `Entradas vs. Saídas`, barras empilhadas por mês, flutuação por categoria + linha de média e gráfico de rosca (*Donut*).
+   - Upgrade no `Resumo`: `% do total` por categoria e badges `↑ +X%` / `↓ -X%` vs. mês anterior.
 
 ## Referências
 - Regras permanentes: `CLAUDE.md`
-- Specs: `docs/specs/01-esqueleto-e-login-google.md` até `docs/specs/05-backup-google-drive.md`
+- Specs: `docs/specs/01-esqueleto-e-login-google.md` até `docs/specs/06-mobile-pwa-e-ux.md`
 - ADRs: `docs/adr/0001-stack-e-arquitetura.md`, `docs/adr/0002-modelo-relacional-e-rls.md`
-- Pós-MVP / ideias futuras: `docs/backlog.md` (ler apenas sob demanda)
+- Backlog detalhado: `docs/backlog.md` (ler sob demanda)
 - **Regra deste arquivo:** manter sempre enxuto (até ~35 linhas), sobrescrevendo o estado a cada PR.

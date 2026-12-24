@@ -43,12 +43,22 @@ export function TransactionRow({
 
   return (
     <div className="txn-row">
-      <span
-        className={`txn-dot ${transaction.type}`}
-        aria-hidden="true"
-      />
-      <div className="txn-main">
-        <div className="txn-desc">{transaction.description}</div>
+      <div className="txn-top">
+        <div className="txn-title-wrap">
+          <span
+            className={`txn-dot ${transaction.type}`}
+            aria-hidden="true"
+          />
+          <span className="txn-desc">{transaction.description}</span>
+        </div>
+
+        <span className={`txn-amount ${transaction.type} mono`}>
+          {amountPrefix}
+          {formatCentsToBrl(transaction.amountCents)}
+        </span>
+      </div>
+
+      <div className="txn-bottom">
         <div className="txn-meta">
           <span>{formatDateShort(transaction.date)}</span>
           <span className="badge">{categoryName}</span>
@@ -65,32 +75,27 @@ export function TransactionRow({
             </span>
           )}
         </div>
-      </div>
 
-      <span className={`txn-amount ${transaction.type} mono`}>
-        {amountPrefix}
-        {formatCentsToBrl(transaction.amountCents)}
-      </span>
-
-      <div className="txn-actions">
-        <button
-          type="button"
-          className="txn-btn"
-          title="Editar lançamento"
-          aria-label={`Editar ${transaction.description}`}
-          onClick={() => onEdit(transaction)}
-        >
-          ✎
-        </button>
-        <button
-          type="button"
-          className="txn-btn del"
-          title="Excluir lançamento"
-          aria-label={`Excluir ${transaction.description}`}
-          onClick={() => onDelete(transaction)}
-        >
-          ×
-        </button>
+        <div className="txn-actions">
+          <button
+            type="button"
+            className="txn-btn"
+            title="Editar lançamento"
+            aria-label={`Editar ${transaction.description}`}
+            onClick={() => onEdit(transaction)}
+          >
+            ✎
+          </button>
+          <button
+            type="button"
+            className="txn-btn del"
+            title="Excluir lançamento"
+            aria-label={`Excluir ${transaction.description}`}
+            onClick={() => onDelete(transaction)}
+          >
+            ×
+          </button>
+        </div>
       </div>
     </div>
   );

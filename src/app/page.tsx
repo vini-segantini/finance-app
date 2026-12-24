@@ -52,7 +52,11 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const initialTab =
-    resolvedSearchParams?.tab === 'config' ? 'config' : 'lancar';
+    resolvedSearchParams?.tab === 'config'
+      ? 'config'
+      : resolvedSearchParams?.tab === 'extrato'
+        ? 'extrato'
+        : 'resumo';
   const initialDriveNotice = parseDriveCallbackNotice(
     resolvedSearchParams?.drive,
   );
