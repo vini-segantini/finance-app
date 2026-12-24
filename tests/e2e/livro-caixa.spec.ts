@@ -224,6 +224,7 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
       await expect(page.getByText(/R\$\s*66,66/)).toBeVisible();
 
       const firstCatToggle = page.locator('button.cat-toggle').first();
+      await expect(firstCatToggle).toContainText('100%');
       await firstCatToggle.click();
       await expect(page.getByText('Fone Bluetooth')).toBeVisible();
 
@@ -236,6 +237,29 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
       );
 
       await page.getByRole('button', { name: 'Mês', exact: true }).click();
+
+      // 4.5. Conferir aba Análises (4 gráficos, seletor 3M/6M/12M, chips e donut)
+      await desktopNav.getByRole('button', { name: 'Análises' }).click();
+      await expect(
+        page.getByRole('heading', { name: 'Entradas vs. Saídas' }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'Composição mensal por categoria' }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'Flutuação por categoria' }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: 'Distribuição por categoria' }),
+      ).toBeVisible();
+
+      await page.getByRole('button', { name: '3M', exact: true }).click();
+      await expect(page.getByText(/últimos 3 meses/i)).toBeVisible();
+      await page.getByRole('button', { name: '12M', exact: true }).click();
+      await expect(page.getByText(/últimos 12 meses/i)).toBeVisible();
+      await page.locator('.category-chip').first().click();
+      await page.locator('.donut-legend-row').first().click();
+      await expectNoHorizontalOverflow(page);
 
       // 5. Conferir accordions Google Drive e Backup JSON na aba Config
       await desktopNav.getByRole('button', { name: 'Config' }).click();
@@ -382,6 +406,19 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
       await expect(
         page.getByText('Supermercado Mensal Família Completo'),
       ).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+
+      // Conferir Análises no mobile sem overflow (3M, 6M e 12M)
+      await bottomNav.getByRole('button', { name: 'Análises' }).click();
+      await expect(
+        page.getByRole('heading', { name: 'Entradas vs. Saídas' }),
+      ).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+
+      await page.getByRole('button', { name: '12M', exact: true }).click();
+      await expectNoHorizontalOverflow(page);
+
+      await page.getByRole('button', { name: '3M', exact: true }).click();
       await expectNoHorizontalOverflow(page);
 
       // Conferir Config com todos os accordions expansíveis sem overflow

@@ -201,6 +201,7 @@ describe('domain/summary', () => {
       categoryId: CAT_FOOD.id,
       categoryName: 'Alimentação',
       totalCents: 200000n,
+      sharePercent: 80,
       barWidthPercent: 100,
     });
     expect(byCat[0]?.transactions.map((t) => t.id)).toEqual(['t4', 't2']);
@@ -209,6 +210,7 @@ describe('domain/summary', () => {
       categoryId: CAT_TRANS.id,
       categoryName: 'Transporte',
       totalCents: 50000n,
+      sharePercent: 20,
       barWidthPercent: 25,
     });
   });

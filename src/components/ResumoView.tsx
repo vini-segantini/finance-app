@@ -1,9 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { computeMonthOverMonthDeltas } from '@/domain/analytics';
 import type { Card } from '@/domain/cards';
 import type { Category } from '@/domain/categories';
-import { formatMonthLabel } from '@/domain/dates';
+import { formatMonthLabel, formatMonthShortLabel } from '@/domain/dates';
 import { formatCentsToBrl } from '@/domain/money';
 import {
   type SummaryScope,
@@ -14,6 +15,40 @@ import {
 } from '@/domain/summary';
 import type { Transaction } from '@/domain/transactions';
 import { TransactionRow } from './TransactionRow';
+
+function DeltaBadge({
+  delta,
+  invertPolarity = false,
+  previousMonthShort,
+}: {
+  delta: number | null | undefined;
+  invertPolarity?: boolean;
+  previousMonthShort: string;
+}) {
+  if (delta === null || delta === undefined) {
+    return null;
+  }
+
+  let tone: 'positive' | 'negative' | 'neutral' = 'neutral';
+  if (delta > 0) {
+    tone = invertPolarity ? 'negative' : 'positive';
+  } else if (delta < 0) {
+    tone = invertPolarity ? 'positive' : 'negative';
+  }
+
+  const label =
+    delta > 0 ? `↑ +${delta}%` : delta < 0 ? `↓ ${delta}%` : '0%';
+
+  return (
+    <span
+      className={`delta-badge delta-badge-${tone} mono`}
+      title={`Variação vs. ${previousMonthShort}`}
+      aria-label={`Variação de ${delta > 0 ? `+${delta}` : delta}% em relação a ${previousMonthShort}`}
+    >
+      {label}
+    </span>
+  );
+}
 
 interface ResumoViewProps {
   scope: SummaryScope;
@@ -65,31 +100,70 @@ export function ResumoView({
     [selectedMonthKey, transactions],
   );
 
+  const deltas = useMemo(
+    () =>
+      scope === 'month'
+        ? computeMonthOverMonthDeltas(transactions, selectedMonthKey)
+        : null,
+    [scope, selectedMonthKey, transactions],
+  );
+
+  const previousMonthShort = deltas
+    ? formatMonthShortLabel(deltas.previousMonthKey)
+    : '';
+
   const isTotal = scope === 'total';
 
   return (
     <section aria-label="Resumo financeiro">
       <div className="stat-grid">
         <div className="stat-card">
-          <div className="stat-label">Entradas</div>
+          <div className="stat-card-top">
+            <div className="stat-label">Entradas</div>
+            {deltas && (
+              <DeltaBadge
+                delta={deltas.incomeDeltaPercent}
+                previousMonthShort={previousMonthShort}
+              />
+            )}
+          </div>
           <div className="stat-value mono" style={{ color: 'var(--income)' }}>
             {formatCentsToBrl(summary.incomeCents)}
           </div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">Saídas</div>
+          <div className="stat-card-top">
+            <div className="stat-label">Saídas</div>
+            {deltas && (
+              <DeltaBadge
+                delta={deltas.expenseDeltaPercent}
+                invertPolarity
+                previousMonthShort={previousMonthShort}
+              />
+            )}
+          </div>
           <div className="stat-value mono" style={{ color: 'var(--expense)' }}>
             {formatCentsToBrl(summary.expenseCents)}
           </div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">Saldo</div>
+          <div className="stat-card-top">
+            <div className="stat-label">Saldo</div>
+            {deltas && (
+              <DeltaBadge
+                delta={deltas.balanceDeltaPercent}
+                previousMonthShort={previousMonthShort}
+              />
+            )}
+          </div>
           <div className="stat-value mono">
             {formatCentsToBrl(summary.balanceCents)}
           </div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">Taxa de poupança</div>
+          <div className="stat-card-top">
+            <div className="stat-label">Taxa de poupança</div>
+          </div>
           <div className="stat-value mono">
             {summary.savingsRatePercent === null
               ? '—'
@@ -103,6 +177,11 @@ export function ResumoView({
         <div>
           {expensesByCategory.map((item) => {
             const expanded = expandedCategoryId === item.categoryId;
+            const catDelta = deltas?.categoryDeltas.get(item.categoryId);
+            const shareLabel =
+              item.sharePercent === 0 && item.totalCents > 0n
+                ? '<1%'
+                : `${item.sharePercent}%`;
             return (
               <div key={item.categoryId} className="bar-row">
                 <button
@@ -115,13 +194,23 @@ export function ResumoView({
                     )
                   }
                 >
-                  <span>
-                    {item.categoryName}
+                  <span className="bar-cat-label">
+                    <span>{item.categoryName}</span>
+                    <span className="cat-share mono">{shareLabel}</span>
+                    {deltas && (
+                      <DeltaBadge
+                        delta={catDelta}
+                        invertPolarity
+                        previousMonthShort={previousMonthShort}
+                      />
+                    )}
                     <span className="cat-arrow" aria-hidden="true">
                       {expanded ? '▾' : '▸'}
                     </span>
                   </span>
-                  <span className="mono">{formatCentsToBrl(item.totalCents)}</span>
+                  <span className="mono bar-cat-value">
+                    {formatCentsToBrl(item.totalCents)}
+                  </span>
                 </button>
                 <div className="bar-track" aria-hidden="true">
                   <div

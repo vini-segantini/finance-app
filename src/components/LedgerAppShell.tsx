@@ -19,6 +19,7 @@ import {
   fromTransactionDTO,
 } from '@/domain/transactions';
 import { signOutAction } from '@/app/actions';
+import { AnalisesView } from './AnalisesView';
 import { ConfigView } from './ConfigView';
 import { ExtratoView } from './ExtratoView';
 import { LaunchModal } from './LaunchModal';
@@ -28,7 +29,7 @@ import {
   EditTransactionModal,
 } from './TransactionModals';
 
-type ActiveTab = 'resumo' | 'extrato' | 'config';
+type ActiveTab = 'resumo' | 'extrato' | 'analises' | 'config';
 
 interface LedgerAppShellProps {
   greeting: string;
@@ -229,6 +230,14 @@ export function LedgerAppShell({
           </button>
           <button
             type="button"
+            className={`tab ${activeTab === 'analises' ? 'active' : ''}`}
+            aria-current={activeTab === 'analises' ? 'page' : undefined}
+            onClick={() => handleTabChange('analises')}
+          >
+            Análises
+          </button>
+          <button
+            type="button"
             className={`tab ${activeTab === 'config' ? 'active' : ''}`}
             aria-current={activeTab === 'config' ? 'page' : undefined}
             onClick={() => handleTabChange('config')}
@@ -284,6 +293,15 @@ export function LedgerAppShell({
             cardsById={cardsById}
             onEdit={setEditingTxn}
             onDelete={setDeletingTxn}
+          />
+        )}
+
+        {activeTab === 'analises' && (
+          <AnalisesView
+            scope={viewScope}
+            selectedMonthKey={selectedMonthKey}
+            transactions={transactions}
+            categoriesById={categoriesById}
           />
         )}
 
@@ -361,6 +379,29 @@ export function LedgerAppShell({
           onClick={() => setIsLaunchOpen(true)}
         >
           <span aria-hidden="true">+</span>
+        </button>
+
+        <button
+          type="button"
+          className={`bottom-nav-item ${activeTab === 'analises' ? 'active' : ''}`}
+          aria-current={activeTab === 'analises' ? 'page' : undefined}
+          onClick={() => handleTabChange('analises')}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 3v18h18" />
+            <path d="m7 14 4-4 3 3 5-6" />
+          </svg>
+          <span>Análises</span>
         </button>
 
         <button

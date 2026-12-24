@@ -7,6 +7,16 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 ## [Unreleased]
 
 ### Added
+- **PR 7 (Aba `Análises`, Gráficos SVG e Upgrade no `Resumo`):**
+  - Nova camada de domínio pura `src/domain/analytics.ts` (com `formatMonthShortLabel` em `src/domain/dates.ts` e `sharePercent` em `src/domain/summary.ts`) + 13 novos testes unitários em `src/domain/analytics.test.ts` (87 testes no total, 97,82% de cobertura em `src/domain/`).
+  - Nova aba **`Análises`** (`src/components/AnalisesView.tsx`) integrada à navegação desktop (`Resumo · Extrato · Análises · Config`) e à Bottom Nav mobile de 5 posições (centralizando o botão **`+`**), com 4 gráficos interativos em **SVG puro** (zero dependências novas) e seletor `3M` / `6M` / `12M`:
+    - Linha do tempo mensal (`Entradas vs. Saídas`) com inspeção de mês por toque/clique.
+    - Composição mensal por categoria em barras empilhadas (Top 5 + `"Outras"`).
+    - Flutuação por categoria com chips clicáveis, linha tracejada da média mensal e destaques de pico/mínimo.
+    - Gráfico de Rosca (*Donut*) com `%` por categoria e detalhamento interativo.
+  - Upgrade na aba **`Resumo`** (`src/components/ResumoView.tsx`): exibição de **`% do total`** em cada categoria e **badges de variação (`↑ +X%` / `↓ -X%` vs. mês anterior)** nos cards e categorias no modo `Mês`.
+  - Testes E2E Playwright (`tests/e2e/livro-caixa.spec.ts`) ampliados para cobrir a aba `Análises` (`3M`/`6M`/`12M`, chips, donut), `%` no `Resumo` e zero overflow horizontal em desktop e mobile (`390×844`).
+  - Documentação: `docs/specs/07-analises-e-graficos.md`.
 - **PR 6 (Experiência Mobile-First, PWA, Lançamento em Pop-up e Config Expansível):**
   - Tela inicial padrão alterada para **Resumo** e navegação reorganizada em 3 abas (**Resumo**, **Extrato** e **Config**) com **Bottom Nav fixa** + botão **`+`** em destaque no mobile (`≤ 640px`) e botão **`+ Novo lançamento`** na barra superior no desktop.
   - Novo componente `src/components/LaunchModal.tsx` (Bottom Sheet no mobile / modal no desktop) substituindo a antiga aba `Lançar`, com fluxo pós-salvamento oferecendo **"Lançar outro"** e **"Fechar"**.
