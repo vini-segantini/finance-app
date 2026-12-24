@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createServerClient } from '@supabase/ssr';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
@@ -266,6 +267,29 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
       await page.getByRole('button', { name: /backup google drive/i }).click();
       await expect(page.getByText('finance_app/finance.json')).toBeVisible();
 
+      // 5.1. Exportar CSV completo (todos os lançamentos) em Config -> Exportar CSV
+      await page.getByRole('button', { name: /exportar csv/i }).click();
+      const csvSection = page.locator('section[aria-label="Exportação em CSV"]');
+      await csvSection.getByLabel(/todos os lançamentos/i).check();
+      const [csvAllDownload] = await Promise.all([
+        page.waitForEvent('download'),
+        csvSection.getByRole('button', { name: 'Exportar CSV' }).click(),
+      ]);
+      expect(csvAllDownload.suggestedFilename()).toBe('livro-caixa-completo.csv');
+      const csvAllPath = await csvAllDownload.path();
+      expect(csvAllPath).toBeTruthy();
+      const csvAllContent = readFileSync(csvAllPath!, 'utf-8');
+      expect(csvAllContent.startsWith('\uFEFF')).toBe(true);
+      expect(csvAllContent).toContain(
+        'Data;Tipo;Descrição;Categoria;Forma de pagamento;Cartão;Parcela;Valor (R$)',
+      );
+      expect(csvAllContent).toContain('Fone Bluetooth');
+      expect(csvAllContent).toContain(';1/3;-33,34');
+      expect(csvAllContent).toContain(';2/3;-33,33');
+      expect(csvAllContent).toContain(';3/3;-33,33');
+      expect(csvAllContent).toContain('Salário E2E');
+      expect(csvAllContent).toContain(';1000,00');
+
       await page.getByRole('button', { name: /backup json/i }).click();
       const [download] = await Promise.all([
         page.waitForEvent('download'),
@@ -298,7 +322,7 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
           {
             id: 'legacy-txn-1',
             type: 'despesa',
-            description: 'Aluguel Migrado',
+            description: '=Aluguel Migrado',
             amount: 1500.5,
             date: new Date().toISOString().slice(0, 10),
             category: 'Moradia',
@@ -325,13 +349,26 @@ test.describe('Fluxos críticos do Livro-Caixa (E2E)', () => {
         page.getByText(/dados substituídos: 1 lançamento\(s\)/i),
       ).toBeVisible();
 
-      // Confirmar que apenas o dado migrado existe no Extrato
+      // Confirmar que apenas o dado migrado existe no Extrato e testar atalho Exportar CSV + formula injection
       await desktopNav.getByRole('button', { name: 'Extrato' }).click();
-      await expect(page.getByText('Aluguel Migrado')).toBeVisible();
+      await expect(page.getByText('=Aluguel Migrado')).toBeVisible();
       await expect(
         page.locator('.txn-row').getByText('Cartão Migrado'),
       ).toBeVisible();
       await expect(page.getByText('Fone Bluetooth')).toHaveCount(0);
+
+      const [csvMonthDownload] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('button', { name: 'Exportar CSV' }).click(),
+      ]);
+      expect(csvMonthDownload.suggestedFilename()).toMatch(
+        /^livro-caixa-\d{4}-\d{2}\.csv$/,
+      );
+      const csvMonthPath = await csvMonthDownload.path();
+      expect(csvMonthPath).toBeTruthy();
+      const csvMonthContent = readFileSync(csvMonthPath!, 'utf-8');
+      expect(csvMonthContent.startsWith('\uFEFF')).toBe(true);
+      expect(csvMonthContent).toContain(";'=Aluguel Migrado;Moradia;Cartão de crédito;Cartão Migrado;;-1500,50");
     } finally {
       await context.close().catch(() => undefined);
       if (userId) {
